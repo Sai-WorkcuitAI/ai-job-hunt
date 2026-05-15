@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Anthropic",
+    "atsProvider": "greenhouse",
+    "atsSlug": "anthropic",
+    "sponsorsH1b": "yes",
+    "url": "https://www.anthropic.com/careers",
+    "notes": "AI lab; known sponsor."
+  },
+  {
+    "name": "OpenAI",
+    "atsProvider": "ashby",
+    "atsSlug": "openai",
+    "sponsorsH1b": "yes",
+    "url": "https://openai.com/careers",
+    "notes": "AI lab."
+  },
+  {
+    "name": "Stripe",
+    "atsProvider": "greenhouse",
+    "atsSlug": "stripe",
+    "sponsorsH1b": "yes",
+    "url": "https://stripe.com/jobs",
+    "notes": "Payments; established sponsor."
+  },
+  {
+    "name": "Airbnb",
+    "atsProvider": "greenhouse",
+    "atsSlug": "airbnb",
+    "sponsorsH1b": "yes",
+    "url": "https://careers.airbnb.com",
+    "notes": null
+  },
+  {
+    "name": "Notion",
+    "atsProvider": "ashby",
+    "atsSlug": "notion",
+    "sponsorsH1b": "yes",
+    "url": "https://www.notion.so/careers",
+    "notes": null
+  },
+  {
+    "name": "Ramp",
+    "atsProvider": "ashby",
+    "atsSlug": "ramp",
+    "sponsorsH1b": "unknown",
+    "url": "https://ramp.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Linear",
+    "atsProvider": "ashby",
+    "atsSlug": "linear",
+    "sponsorsH1b": "unknown",
+    "url": "https://linear.app/careers",
+    "notes": "Tends to be remote-friendly but small team."
+  },
+  {
+    "name": "Vercel",
+    "atsProvider": "ashby",
+    "atsSlug": "vercel",
+    "sponsorsH1b": "yes",
+    "url": "https://vercel.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Cursor",
+    "atsProvider": "ashby",
+    "atsSlug": "cursor",
+    "sponsorsH1b": "unknown",
+    "url": "https://www.cursor.com/careers",
+    "notes": "AI coding tool; small team, may not sponsor."
+  },
+  {
+    "name": "Perplexity",
+    "atsProvider": "ashby",
+    "atsSlug": "perplexity",
+    "sponsorsH1b": "unknown",
+    "url": "https://www.perplexity.ai/careers",
+    "notes": null
+  },
+  {
+    "name": "ElevenLabs",
+    "atsProvider": "ashby",
+    "atsSlug": "elevenlabs",
+    "sponsorsH1b": "unknown",
+    "url": "https://elevenlabs.io/careers",
+    "notes": null
+  },
+  {
+    "name": "Replit",
+    "atsProvider": "ashby",
+    "atsSlug": "replit",
+    "sponsorsH1b": "unknown",
+    "url": "https://replit.com/site/careers",
+    "notes": null
+  },
+  {
+    "name": "Modal",
+    "atsProvider": "ashby",
+    "atsSlug": "modal",
+    "sponsorsH1b": "unknown",
+    "url": "https://modal.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Mercury",
+    "atsProvider": "ashby",
+    "atsSlug": "mercury",
+    "sponsorsH1b": "yes",
+    "url": "https://mercury.com/jobs",
+    "notes": null
+  },
+  {
+    "name": "Figma",
+    "atsProvider": "greenhouse",
+    "atsSlug": "figma",
+    "sponsorsH1b": "yes",
+    "url": "https://www.figma.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Discord",
+    "atsProvider": "greenhouse",
+    "atsSlug": "discord",
+    "sponsorsH1b": "yes",
+    "url": "https://discord.com/jobs",
+    "notes": null
+  },
+  {
+    "name": "Dropbox",
+    "atsProvider": "greenhouse",
+    "atsSlug": "dropbox",
+    "sponsorsH1b": "yes",
+    "url": "https://jobs.dropbox.com",
+    "notes": null
+  },
+  {
+    "name": "Cloudflare",
+    "atsProvider": "greenhouse",
+    "atsSlug": "cloudflare",
+    "sponsorsH1b": "yes",
+    "url": "https://www.cloudflare.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Robinhood",
+    "atsProvider": "greenhouse",
+    "atsSlug": "robinhood",
+    "sponsorsH1b": "yes",
+    "url": "https://robinhood.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Reddit",
+    "atsProvider": "greenhouse",
+    "atsSlug": "reddit",
+    "sponsorsH1b": "yes",
+    "url": "https://www.redditinc.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Pinterest",
+    "atsProvider": "greenhouse",
+    "atsSlug": "pinterest",
+    "sponsorsH1b": "yes",
+    "url": "https://www.pinterestcareers.com",
+    "notes": null
+  },
+  {
+    "name": "Lyft",
+    "atsProvider": "greenhouse",
+    "atsSlug": "lyft",
+    "sponsorsH1b": "yes",
+    "url": "https://www.lyft.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Instacart",
+    "atsProvider": "greenhouse",
+    "atsSlug": "instacart",
+    "sponsorsH1b": "yes",
+    "url": "https://instacart.careers",
+    "notes": null
+  },
+  {
+    "name": "Brex",
+    "atsProvider": "greenhouse",
+    "atsSlug": "brex",
+    "sponsorsH1b": "yes",
+    "url": "https://www.brex.com/careers",
+    "notes": null
+  },
+  {
+    "name": "Databricks",
+    "atsProvider": "greenhouse",
+    "atsSlug": "databricks",
+    "sponsorsH1b": "yes",
+    "url": "https://www.databricks.com/company/careers",
+    "notes": null
+  }
+]

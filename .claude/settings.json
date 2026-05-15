@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc --noEmit)",
+      "mcp__firebase__firestore_get_document",
+      "mcp__firebase__firestore_list_documents",
+      "mcp__firebase__firestore_query_collection",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "mcp__Claude_in_Chrome__list_connected_browsers",
+      "mcp__Claude_Preview__preview_logs",
+      "mcp__Claude_Preview__preview_console_logs",
+      "mcp__Control_Chrome__get_page_content",
+      "mcp__Control_Chrome__list_tabs",
+      "mcp__computer-use__screenshot"
+    ]
+  }
+}

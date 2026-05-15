@@ -1,0 +1,86 @@
+{
+  "profile": {
+    "fullName": "Jane Doe",
+    "phone": "555-123-4567",
+    "email": "jane@example.com",
+    "city": "San Francisco",
+    "state": "CA",
+    "country": "USA",
+    "linkedinUrl": "https://linkedin.com/in/janedoe",
+    "portfolioUrl": "https://janedoe.dev",
+    "githubUrl": "https://github.com/janedoe",
+    "summaryBase": "Full-stack engineer with experience shipping production web applications using TypeScript, React, and Node.js. Strong background in distributed systems, REST APIs, and modern frontend tooling. Comfortable owning features end-to-end across frontend, backend, and infrastructure.",
+    "visaStatus": null,
+    "targetArchetypes": ["fullstack", "backend"]
+  },
+  "education": [
+    {
+      "institution": "Example University",
+      "location": "Berkeley, CA",
+      "degree": "Bachelor of Science in Computer Science",
+      "startDate": "Aug. 2018",
+      "endDate": "May 2022",
+      "orderIndex": 0
+    }
+  ],
+  "experience": [
+    {
+      "company": "Example Corp",
+      "title": "Software Engineer",
+      "location": "San Francisco, CA (Remote)",
+      "startDate": "Jun. 2022",
+      "endDate": null,
+      "orderIndex": 0,
+      "bullets": [
+        {
+          "text": "Built and shipped a customer-facing dashboard using **React**, **TypeScript**, and **GraphQL** serving 50k+ daily active users.",
+          "tags": ["frontend", "react", "typescript", "graphql"]
+        },
+        {
+          "text": "Designed and operated REST APIs on **Node.js** + **PostgreSQL** with idempotency, structured logging, and rate-limiting.",
+          "tags": ["backend", "nodejs", "postgres", "api"]
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Example Side Project",
+      "context": "TypeScript, Next.js, Postgres",
+      "startDate": null,
+      "endDate": null,
+      "url": "https://github.com/janedoe/example-side-project",
+      "isPersonal": true,
+      "orderIndex": 0,
+      "tags": ["fullstack", "saas"],
+      "bullets": [
+        {
+          "text": "Personal SaaS for X, built solo over a weekend. Production users across 3 paying tiers.",
+          "tags": ["fullstack", "saas"]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Languages",
+      "priority": 100,
+      "items": ["TypeScript", "Python", "Go", "SQL"]
+    },
+    {
+      "category": "Frontend",
+      "priority": 90,
+      "items": ["React", "Next.js", "GraphQL", "Tailwind"]
+    },
+    {
+      "category": "Backend & Cloud",
+      "priority": 80,
+      "items": ["Node.js", "Postgres", "Redis", "Docker", "AWS"]
+    },
+    {
+      "category": "Practices",
+      "priority": 60,
+      "items": ["TDD", "Code Review", "CI/CD"]
+    }
+  ]
+}
