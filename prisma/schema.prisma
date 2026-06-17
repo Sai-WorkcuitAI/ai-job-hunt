@@ -115,6 +115,7 @@ model Job {
   scoreReason   String?
   sponsorsH1b   String?  // inferred from JD: "yes" | "no" | "unknown"
   status        String   @default("new") // new | scored | tailored | applied | declined | interview
+  source        String   @default("manual") // "manual" (created in the Threads UI) | "ats" (fetched by the ATS pipeline)
   fetchedAt     DateTime @default(now())
   scoredAt      DateTime?
   tailoredAt    DateTime?
@@ -122,8 +123,22 @@ model Job {
   notes         String?
   tailoring     Tailoring?
   application   Application?
+  messages      Message[]
 
   @@unique([companyId, externalId])
+}
+
+// Chat thread messages attached to a Job (a "thread" in the new UI).
+// role is "user" | "assistant"; we persist both sides of the conversation.
+model Message {
+  id        Int      @id @default(autoincrement())
+  threadId  Int
+  thread    Job      @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  role      String   // "user" | "assistant"
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([threadId, createdAt])
 }
 
 model Tailoring {
@@ -149,5 +164,8 @@ model Application {
   job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   appliedAt DateTime @default(now())
   channel   String   @default("manual") // "manual" | "autofill"
+  // Thread lifecycle status (Threads UI). One of:
+  // Saved | Applied | Interviewing | Offer | Rejected | Withdrawn
+  status    String   @default("Saved")
   notes     String?
 }

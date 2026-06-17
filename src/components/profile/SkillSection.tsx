@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CollapsibleCard } from "./CollapsibleCard";
 
 export type SkillRow = {
   id: number;
@@ -64,7 +65,7 @@ function SkillForm({
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
             placeholder="iOS / Backend & Cloud / AI/ML"
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600 col-span-2">
@@ -73,7 +74,7 @@ function SkillForm({
             value={form.items}
             onChange={(e) => setForm({ ...form, items: e.target.value })}
             placeholder="Swift, SwiftUI, UIKit, ..."
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
       </div>
@@ -83,14 +84,14 @@ function SkillForm({
           type="number"
           value={form.priority}
           onChange={(e) => setForm({ ...form, priority: Number(e.target.value) || 0 })}
-          className="block w-24 mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="block w-24 mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
         />
       </label>
       <div className="flex gap-2">
         <button
           onClick={save}
           disabled={busy}
-          className="px-3 py-1.5 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          className="px-3 py-1.5 rounded bg-accent text-white text-sm font-medium hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? "Saving…" : "Save"}
         </button>
@@ -142,7 +143,7 @@ function SkillRowView({ skill, onChanged }: { skill: SkillRow; onChanged: () => 
         <span className="text-xs text-zinc-400 ml-2">priority {skill.priority}</span>
       </div>
       <div className="flex gap-2 text-xs">
-        <button onClick={() => setEditing(true)} className="text-blue-600 hover:underline">
+        <button onClick={() => setEditing(true)} className="text-accent hover:underline">
           Edit
         </button>
         <button
@@ -163,18 +164,19 @@ export function SkillSection({ items }: { items: SkillRow[] }) {
   const onChanged = () => router.refresh();
 
   return (
-    <section className="bg-white border border-zinc-200 rounded-lg p-6">
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="font-semibold">Skills</h2>
-        {!adding && (
+    <CollapsibleCard
+      title="Skills"
+      action={
+        !adding ? (
           <button
             onClick={() => setAdding(true)}
-            className="text-xs text-blue-600 hover:underline"
+            className="text-xs text-accent hover:underline min-h-[44px] flex items-center"
           >
             + Add category
           </button>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       <div className="space-y-2">
         {items.map((s) => (
           <SkillRowView key={s.id} skill={s} onChanged={onChanged} />
@@ -190,6 +192,6 @@ export function SkillSection({ items }: { items: SkillRow[] }) {
           />
         )}
       </div>
-    </section>
+    </CollapsibleCard>
   );
 }

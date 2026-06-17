@@ -12,6 +12,9 @@ import {
 } from "@/components/profile/EducationSection";
 import type { Bullet } from "@/components/profile/BulletList";
 
+// CRUD page — always render fresh so edits show up immediately.
+export const dynamic = "force-dynamic";
+
 function parseBullets(s: string | null | undefined): Bullet[] {
   if (!s) return [];
   try {
@@ -101,10 +104,10 @@ export default async function ProfilePage() {
   }));
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-6 space-y-6">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-        <span className="text-xs text-zinc-500">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-6 space-y-4 sm:space-y-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Profile</h1>
+        <span className="hidden sm:block text-xs text-zinc-500">
           Source of truth for resume tailoring — edits flow into every future PDF
         </span>
       </div>
@@ -124,10 +127,20 @@ export default async function ProfilePage() {
           visaStatus: profile.visaStatus,
         }}
       />
-      <ExperienceSection items={experienceRows} />
-      <ProjectSection items={projectRows} />
-      <SkillSection items={skillRows} />
-      <EducationSection items={educationRows} />
+
+      {/* Accordion cards: stacked on mobile, side-by-side on desktop. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 lg:items-start">
+        <ExperienceSection items={experienceRows} />
+        <ProjectSection items={projectRows} />
+        <SkillSection items={skillRows} />
+        <EducationSection items={educationRows} />
+      </div>
+
+      <div className="pt-2 text-xs text-zinc-400">
+        <a href="/jobs" className="hover:text-zinc-600 hover:underline">
+          Advanced: ATS job pipeline →
+        </a>
+      </div>
     </div>
   );
 }

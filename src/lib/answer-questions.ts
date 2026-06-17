@@ -117,3 +117,71 @@ ${args.questionsText}
 
 === RESPONSE (JSON only, one line) ===`;
 }
+
+// ---- Thread chat ----
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+// Builds a conversational prompt for the thread chat panel. Reuses the same
+// profile serialization + "never invent" framing as the Apply Assistant, but
+// the model replies in plain prose (no JSON), grounded in the candidate's
+// profile, the JD, the tailored resume content, and the prior conversation.
+export function buildChatPrompt(args: {
+  profile: RenderInput;
+  job: { title: string; company: string; jdText: string };
+  tailoring?: {
+    jdSummary?: string | null;
+    summaryRewritten?: string | null;
+    rationaleMd?: string | null;
+  } | null;
+  history: ChatTurn[]; // prior turns, oldest first (excludes the new message)
+  message: string; // the new user message
+}): string {
+  const tailoringBlock = args.tailoring
+    ? `=== TAILORED RESUME FOR THIS JOB ===
+JD summary (extracted):
+${args.tailoring.jdSummary || "(none)"}
+
+Summary paragraph on the tailored resume:
+${args.tailoring.summaryRewritten || "(none)"}
+
+What was changed and why:
+${args.tailoring.rationaleMd || "(none)"}
+`
+    : "(no tailored resume yet — use the base profile only)";
+
+  const historyBlock =
+    args.history.length > 0
+      ? args.history
+          .map((t) => `${t.role === "user" ? "Candidate" : "Assistant"}: ${t.content}`)
+          .join("\n\n")
+      : "(no prior messages)";
+
+  return `You are a job-application assistant chatting with a candidate about ONE specific role they're targeting. You help them think through the application: drafting answers, deciding how to frame their background, judging fit, prepping for interviews, and similar. You have the candidate's full profile, the job description, and the tailored resume that was generated for this role.
+
+HARD RULES:
+1. NEVER invent skills, employers, projects, numbers, or facts. Only use what's in the CANDIDATE PROFILE and tailored resume below. If asked about something not in the profile, say so plainly.
+2. Be concise and direct — this is a chat, not an essay. A few sentences usually. Use short paragraphs; bullet points only when genuinely listing.
+3. Stay consistent with how the tailored resume frames the candidate for this role.
+4. When the candidate's truth doesn't match what the role seems to want, be honest about it rather than overselling.
+5. Reply in plain conversational text. No JSON, no preamble like "Sure! Here's...". Just answer.
+
+=== CANDIDATE PROFILE ===
+${profileForAnswers(args.profile)}
+
+${tailoringBlock}
+
+=== JOB ===
+Company: ${args.job.company}
+Title: ${args.job.title}
+
+${args.job.jdText.slice(0, 4000)}
+
+=== CONVERSATION SO FAR ===
+${historyBlock}
+
+=== NEW MESSAGE FROM CANDIDATE ===
+${args.message}
+
+=== YOUR REPLY (plain text) ===`;
+}

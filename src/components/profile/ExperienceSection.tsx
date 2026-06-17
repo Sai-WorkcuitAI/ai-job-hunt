@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BulletList, type Bullet } from "./BulletList";
+import { CollapsibleCard } from "./CollapsibleCard";
 
 export type ExperienceRow = {
   id: number;
@@ -75,13 +76,13 @@ function ExperienceForm({
 
   return (
     <div className="bg-zinc-50 border border-zinc-200 rounded p-4 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs text-zinc-600">
           Job title
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -89,7 +90,7 @@ function ExperienceForm({
           <input
             value={form.company}
             onChange={(e) => setForm({ ...form, company: e.target.value })}
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -97,17 +98,17 @@ function ExperienceForm({
           <input
             value={form.location || ""}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="text-xs text-zinc-600">
             Start date
             <input
               value={form.startDate}
               onChange={(e) => setForm({ ...form, startDate: e.target.value })}
               placeholder="May 2025"
-              className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
             />
           </label>
           <label className="text-xs text-zinc-600">
@@ -116,7 +117,7 @@ function ExperienceForm({
               value={form.endDate || ""}
               onChange={(e) => setForm({ ...form, endDate: e.target.value })}
               placeholder="Dec 2024"
-              className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
             />
           </label>
         </div>
@@ -129,7 +130,7 @@ function ExperienceForm({
         <button
           onClick={save}
           disabled={busy}
-          className="px-3 py-1.5 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          className="px-3 py-1.5 rounded bg-accent text-white text-sm font-medium hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? "Saving…" : "Save"}
         </button>
@@ -203,7 +204,7 @@ function ExperienceCard({ exp, onChanged }: { exp: ExperienceRow; onChanged: () 
           <div className="flex gap-1 text-xs">
             <button
               onClick={() => setEditing(true)}
-              className="text-blue-600 hover:underline"
+              className="text-accent hover:underline"
             >
               Edit
             </button>
@@ -250,18 +251,19 @@ export function ExperienceSection({ items }: { items: ExperienceRow[] }) {
   const nextOrder = items.length > 0 ? Math.max(...items.map((e) => e.orderIndex)) + 1 : 0;
 
   return (
-    <section className="bg-white border border-zinc-200 rounded-lg p-6">
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="font-semibold">Experience</h2>
-        {!adding && (
+    <CollapsibleCard
+      title="Experience"
+      action={
+        !adding ? (
           <button
             onClick={() => setAdding(true)}
-            className="text-xs text-blue-600 hover:underline"
+            className="text-xs text-accent hover:underline min-h-[44px] flex items-center"
           >
             + Add experience
           </button>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       <div className="space-y-5">
         {items.map((e) => (
           <ExperienceCard key={e.id} exp={e} onChanged={onChanged} />
@@ -277,6 +279,6 @@ export function ExperienceSection({ items }: { items: ExperienceRow[] }) {
           />
         )}
       </div>
-    </section>
+    </CollapsibleCard>
   );
 }

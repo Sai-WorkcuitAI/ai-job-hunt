@@ -37,7 +37,7 @@ export function BulletList({
             onChange={(e) => update(i, { text: e.target.value })}
             placeholder="Bullet text — use **bold** for emphasis"
             rows={2}
-            className="block w-full px-2 py-1 rounded border border-zinc-200 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full px-2 py-1 rounded border border-zinc-200 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
           <div className="flex items-center justify-between mt-1.5">
             <input
@@ -49,7 +49,7 @@ export function BulletList({
                 })
               }
               placeholder="tags (comma-separated): ios, backend, ai"
-              className="flex-1 px-2 py-0.5 text-xs rounded border border-zinc-200 text-zinc-600 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-0.5 text-xs rounded border border-zinc-200 text-zinc-600 focus:outline-none focus:ring-1 focus:ring-accent"
             />
             <div className="flex gap-1 ml-2 text-xs">
               <button
@@ -85,7 +85,7 @@ export function BulletList({
       <button
         type="button"
         onClick={add}
-        className="text-xs text-blue-600 hover:underline"
+        className="text-xs text-accent hover:underline"
       >
         + Add bullet
       </button>

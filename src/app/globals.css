@@ -10,15 +10,22 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Single accent color for the Threads UI. */
+  --color-accent: #4f46e5; /* indigo-600 */
+  --color-accent-hover: #4338ca; /* indigo-700 */
+  --color-accent-soft: #eef2ff; /* indigo-50 */
 }
 
 body {
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Stop iOS Safari from auto-zooming when focusing inputs (needs >= 16px). */
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }

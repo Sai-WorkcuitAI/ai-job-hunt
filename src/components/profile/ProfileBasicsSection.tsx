@@ -33,7 +33,7 @@ const Input = ({
     <input
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+      className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
     />
   </label>
 );
@@ -87,10 +87,10 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
 
   if (!editing) {
     return (
-      <section className="bg-white border border-zinc-200 rounded-lg p-6 relative">
+      <section className="bg-white border border-zinc-200 rounded-lg p-4 sm:p-6 relative">
         <button
           onClick={() => setEditing(true)}
-          className="absolute top-4 right-4 text-xs text-blue-600 hover:underline"
+          className="absolute top-4 right-4 text-xs text-accent hover:underline"
         >
           Edit
         </button>
@@ -104,17 +104,17 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
             </span>
           )}
           {profile.linkedinUrl && (
-            <a href={profile.linkedinUrl} target="_blank" className="text-blue-600 hover:underline">
+            <a href={profile.linkedinUrl} target="_blank" className="text-accent hover:underline">
               LinkedIn
             </a>
           )}
           {profile.portfolioUrl && (
-            <a href={profile.portfolioUrl} target="_blank" className="text-blue-600 hover:underline">
+            <a href={profile.portfolioUrl} target="_blank" className="text-accent hover:underline">
               Portfolio
             </a>
           )}
           {profile.githubUrl && (
-            <a href={profile.githubUrl} target="_blank" className="text-blue-600 hover:underline">
+            <a href={profile.githubUrl} target="_blank" className="text-accent hover:underline">
               GitHub
             </a>
           )}
@@ -132,8 +132,8 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
   }
 
   return (
-    <section className="bg-white border border-zinc-200 rounded-lg p-6 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+    <section className="bg-white border border-zinc-200 rounded-lg p-4 sm:p-6 space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input label="Full name" value={form.fullName} onChange={(v) => setForm({ ...form, fullName: v })} />
         <Input label="Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
         <Input label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
@@ -149,7 +149,7 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
           value={form.summaryBase}
           onChange={(e) => setForm({ ...form, summaryBase: e.target.value })}
           rows={5}
-          className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
         />
       </label>
       <label className="block text-xs text-zinc-600">
@@ -157,14 +157,14 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
         <input
           value={form.visaStatus}
           onChange={(e) => setForm({ ...form, visaStatus: e.target.value })}
-          className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
         />
       </label>
       <div className="flex gap-2 pt-2">
         <button
           onClick={save}
           disabled={busy}
-          className="px-3 py-1.5 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          className="px-3 py-1.5 rounded bg-accent text-white text-sm font-medium hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? "Saving…" : "Save"}
         </button>

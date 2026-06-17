@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BulletList, type Bullet } from "./BulletList";
+import { CollapsibleCard } from "./CollapsibleCard";
 
 export type ProjectRow = {
   id: number;
@@ -81,13 +82,13 @@ function ProjectForm({
 
   return (
     <div className="bg-zinc-50 border border-zinc-200 rounded p-4 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs text-zinc-600">
           Name
           <input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -96,7 +97,7 @@ function ProjectForm({
             value={form.context || ""}
             onChange={(e) => setForm({ ...form, context: e.target.value })}
             placeholder="SwiftUI, Firebase, CoreLocation"
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -105,7 +106,7 @@ function ProjectForm({
             value={form.url || ""}
             onChange={(e) => setForm({ ...form, url: e.target.value })}
             placeholder="https://..."
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -119,7 +120,7 @@ function ProjectForm({
               })
             }
             placeholder="ios, ai, production"
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -127,7 +128,7 @@ function ProjectForm({
           <input
             value={form.startDate || ""}
             onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
         <label className="text-xs text-zinc-600">
@@ -135,7 +136,7 @@ function ProjectForm({
           <input
             value={form.endDate || ""}
             onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </label>
       </div>
@@ -155,7 +156,7 @@ function ProjectForm({
         <button
           onClick={save}
           disabled={busy}
-          className="px-3 py-1.5 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          className="px-3 py-1.5 rounded bg-accent text-white text-sm font-medium hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? "Saving…" : "Save"}
         </button>
@@ -229,7 +230,7 @@ function ProjectCard({ project, onChanged }: { project: ProjectRow; onChanged: (
           )}
         </div>
         <div className="flex gap-1 text-xs">
-          <button onClick={() => setEditing(true)} className="text-blue-600 hover:underline">
+          <button onClick={() => setEditing(true)} className="text-accent hover:underline">
             Edit
           </button>
           <button
@@ -273,18 +274,19 @@ export function ProjectSection({ items }: { items: ProjectRow[] }) {
   const nextOrder = items.length > 0 ? Math.max(...items.map((p) => p.orderIndex)) + 1 : 0;
 
   return (
-    <section className="bg-white border border-zinc-200 rounded-lg p-6">
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="font-semibold">Projects</h2>
-        {!adding && (
+    <CollapsibleCard
+      title="Projects"
+      action={
+        !adding ? (
           <button
             onClick={() => setAdding(true)}
-            className="text-xs text-blue-600 hover:underline"
+            className="text-xs text-accent hover:underline min-h-[44px] flex items-center"
           >
             + Add project
           </button>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       <div className="space-y-4">
         {items.map((p) => (
           <ProjectCard key={p.id} project={p} onChanged={onChanged} />
@@ -300,6 +302,6 @@ export function ProjectSection({ items }: { items: ProjectRow[] }) {
           />
         )}
       </div>
-    </section>
+    </CollapsibleCard>
   );
 }
