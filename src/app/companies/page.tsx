@@ -1,6 +1,11 @@
 import { prisma } from "@/lib/db";
 import { CompanyRow } from "@/components/CompanyRow";
 
+// Live DB-backed page — render on demand, never statically prerender at build
+// time (build-time prerender would query the DB and serve stale data, and
+// contends with the running service for the SQLite file).
+export const dynamic = "force-dynamic";
+
 export default async function CompaniesPage() {
   const companies = await prisma.company.findMany({
     orderBy: { name: "asc" },

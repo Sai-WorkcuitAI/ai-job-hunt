@@ -22,8 +22,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   // Application row holds the thread status.
   const app = await prisma.application.upsert({
     where: { jobId },
-    create: { jobId, status, channel: "manual" },
-    update: { status },
+    create: {
+      jobId,
+      status,
+      channel: "manual",
+      ...(status === "Applied" ? { appliedAt: new Date() } : {}),
+    },
+    // Stamp appliedAt when the thread first moves to Applied, so the "today's
+    // applications" metric reflects when you actually applied (not when the
+    // thread was created).
+    update: { status, ...(status === "Applied" ? { appliedAt: new Date() } : {}) },
   });
 
   return NextResponse.json({ ok: true, status: app.status });

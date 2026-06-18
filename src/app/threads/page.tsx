@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ThreadsControls } from "@/components/threads/ThreadsControls";
+import { ThreadsSummary } from "@/components/threads/ThreadsSummary";
 import { statusPillClasses } from "@/lib/thread-status";
 
 type SP = Promise<{ [k: string]: string | string[] | undefined }>;
@@ -25,15 +26,55 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
   const sp = await searchParams;
   const q = ((sp.q as string) || "").trim();
   const status = ((sp.status as string) || "").trim();
+  const applied = ((sp.applied as string) || "").trim() === "1";
+  const range = ((sp.range as string) || "").trim();
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  // Application-relation filter, combining the status chip, the "total
+  // applications" card (applied = not Saved), and the "today" range.
+  const appFilter: Record<string, unknown> = {};
+  if (status) appFilter.status = status;
+  else if (applied) appFilter.status = { not: "Saved" };
+  if (range === "today") {
+    appFilter.appliedAt = { gte: startOfToday };
+    if (!status && !applied) appFilter.status = { not: "Saved" };
+  }
 
   const where: Record<string, unknown> = { source: "manual" };
-  if (status) where.application = { status };
+  if (Object.keys(appFilter).length > 0) where.application = appFilter;
   if (q) {
     where.OR = [
       { title: { contains: q } },
       { company: { name: { contains: q } } },
     ];
   }
+
+  // Unfiltered counts for the summary cards + chips (always show totals).
+  const allApps = await prisma.job.findMany({
+    where: { source: "manual" },
+    select: { application: { select: { status: true, appliedAt: true } } },
+  });
+  const byStatus: Record<string, number> = {};
+  let appliedTotal = 0;
+  let todayTotal = 0;
+  for (const j of allApps) {
+    const st = j.application?.status || "Saved";
+    byStatus[st] = (byStatus[st] ?? 0) + 1;
+    if (st !== "Saved") {
+      appliedTotal++;
+      if (j.application?.appliedAt && j.application.appliedAt >= startOfToday) todayTotal++;
+    }
+  }
+  const counts = {
+    total: allApps.length,
+    today: todayTotal,
+    applied: appliedTotal,
+    interviewing: byStatus["Interviewing"] ?? 0,
+    saved: byStatus["Saved"] ?? 0,
+    byStatus,
+  };
 
   const jobs = await prisma.job.findMany({
     where,
@@ -71,14 +112,18 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
         </Link>
       </div>
 
+      <ThreadsSummary counts={counts} />
+
       <ThreadsControls />
 
       {threads.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center">
           <p className="text-zinc-600">
-            {q || status ? "No threads match your filters." : "No threads yet."}
+            {q || status || applied || range
+              ? "No threads match your filters."
+              : "No threads yet."}
           </p>
-          {!q && !status && (
+          {!q && !status && !applied && !range && (
             <Link
               href="/threads/new"
               className="inline-flex items-center min-h-[44px] mt-4 px-4 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover"
