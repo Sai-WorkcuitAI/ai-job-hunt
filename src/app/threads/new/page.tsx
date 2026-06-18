@@ -19,27 +19,34 @@ export default function NewThreadPage() {
 
   async function extractAndContinue() {
     setError(null);
-    if (jdText.trim().length < 20) {
-      setError("Paste the full job description first.");
+    const hasJd = jdText.trim().length >= 20;
+    const hasUrl = url.trim().length > 0;
+    if (!hasJd && !hasUrl) {
+      setError("Paste a job posting link, or the full job description.");
       return;
     }
     setBusy(true);
     try {
+      // Server fetches the URL (when given) and runs the same extraction.
       const res = await fetch("/api/threads/extract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jdText }),
+        body: JSON.stringify({ jdText, url }),
       });
       const data = await res.json();
-      if (res.ok) {
-        // Don't clobber anything the user already typed.
-        if (!company) setCompany(data.company || "");
-        if (!role) setRole(data.role || "");
-        if (!location) setLocation(data.location || "");
+      if (!res.ok) {
+        // URL fetch failed (JS-walled / blocked site). Stay so the user can paste.
+        setError(data.error || "Couldn't read that link — paste the job description instead.");
+        return;
       }
-      // Even if extraction fails, let the user fill it in manually.
+      // Populate the JD textarea from the fetched page, then the confirm fields.
+      if (data.jdText && !hasJd) setJdText(data.jdText);
+      if (!company) setCompany(data.company || "");
+      if (!role) setRole(data.role || "");
+      if (!location) setLocation(data.location || "");
       setStep("confirm");
     } catch {
+      // Couldn't reach our own API — let the user proceed and fill in manually.
       setStep("confirm");
     } finally {
       setBusy(false);
@@ -107,8 +114,26 @@ export default function NewThreadPage() {
         <div className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1">
-              Job description
+              Job posting link <span className="font-normal text-zinc-400">(optional)</span>
             </label>
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              inputMode="url"
+              placeholder="https://…  — paste a link to auto-fill from the posting"
+              className={inputClass}
+            />
+            <p className="mt-1 text-xs text-zinc-400">
+              Works for most company / ATS career pages. For LinkedIn or sites that block
+              scraping, paste the description below instead.
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-baseline gap-2 mb-1">
+              <label className="block text-sm font-medium text-zinc-700">Job description</label>
+              <span className="text-xs text-zinc-400">— or paste it here</span>
+            </div>
             <textarea
               value={jdText}
               onChange={(e) => setJdText(e.target.value)}
@@ -168,7 +193,11 @@ export default function NewThreadPage() {
                 disabled={busy}
                 className="flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover disabled:opacity-50"
               >
-                {busy ? "Reading JD…" : "Continue"}
+                {busy
+                  ? jdText.trim().length >= 20
+                    ? "Reading JD…"
+                    : "Fetching posting…"
+                  : "Continue"}
               </button>
             ) : (
               <button
