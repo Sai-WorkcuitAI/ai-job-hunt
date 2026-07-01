@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ThreadView } from "@/components/threads/ThreadView";
+import { THREAD_STATUSES } from "@/lib/thread-status";
 
 type SP = Promise<{ [k: string]: string | string[] | undefined }>;
 
@@ -29,6 +30,18 @@ export default async function ThreadPage({
   ]);
   if (!job) notFound();
 
+  // Statuses offered in the selector: built-ins + any custom ones already in
+  // use across threads + this thread's current status.
+  const used = await prisma.application.findMany({
+    where: { job: { source: "manual" } },
+    select: { status: true },
+    distinct: ["status"],
+  });
+  const currentStatus = job.application?.status || "Saved";
+  const allStatuses = Array.from(
+    new Set<string>([...THREAD_STATUSES, ...used.map((u) => u.status), currentStatus]),
+  );
+
   return (
     <ThreadView
       jobId={job.id}
@@ -36,7 +49,8 @@ export default async function ThreadPage({
       role={job.title}
       url={job.url}
       jdText={job.jdText}
-      status={job.application?.status || "Saved"}
+      status={currentStatus}
+      allStatuses={allStatuses}
       hasPdf={!!job.tailoring?.pdfPath}
       jdSummary={job.tailoring?.jdSummary || ""}
       summaryRewritten={job.tailoring?.summaryRewritten || ""}

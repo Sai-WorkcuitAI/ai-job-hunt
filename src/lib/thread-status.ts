@@ -12,11 +12,31 @@ export const THREAD_STATUSES = [
 
 export type ThreadStatus = (typeof THREAD_STATUSES)[number];
 
-export function isThreadStatus(s: string): s is ThreadStatus {
+export const MAX_STATUS_LEN = 40;
+
+export function isBuiltInStatus(s: string): s is ThreadStatus {
   return (THREAD_STATUSES as readonly string[]).includes(s);
 }
 
-// Tailwind classes for the status pill, one per status.
+// Back-compat alias.
+export const isThreadStatus = isBuiltInStatus;
+
+// Validate + normalize a status the user wants to set. Built-ins always pass;
+// custom statuses are allowed as long as they're short and free of control
+// characters (letters, numbers, spaces, and punctuation are all fine).
+// Returns the trimmed value, or null if invalid.
+export function sanitizeStatus(raw: string): string | null {
+  const s = (raw || "").replace(/\s+/g, " ").trim();
+  if (s.length === 0 || s.length > MAX_STATUS_LEN) return null;
+  for (const ch of s) {
+    const code = ch.codePointAt(0)!;
+    if (code < 32 || code === 127) return null; // reject control characters
+  }
+  return s;
+}
+
+// Tailwind classes for the status pill. Built-ins get their semantic color;
+// any custom status gets a distinct indigo so it reads as user-defined.
 export function statusPillClasses(status: string): string {
   switch (status) {
     case "Applied":
@@ -30,7 +50,8 @@ export function statusPillClasses(status: string): string {
     case "Withdrawn":
       return "bg-zinc-200 text-zinc-500";
     case "Saved":
-    default:
       return "bg-zinc-100 text-zinc-700";
+    default:
+      return "bg-indigo-100 text-indigo-700"; // custom status
   }
 }

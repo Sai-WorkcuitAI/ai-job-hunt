@@ -122,7 +122,12 @@ export function ThreadsSummary({ counts }: { counts: ThreadCounts }) {
           All
           <span className="ml-1.5 text-xs opacity-70 tabular-nums">{counts.total}</span>
         </button>
-        {THREAD_STATUSES.map((s) => {
+        {[
+          ...THREAD_STATUSES,
+          ...Object.keys(counts.byStatus)
+            .filter((s) => !(THREAD_STATUSES as readonly string[]).includes(s))
+            .sort(),
+        ].map((s) => {
           const active = status === s;
           return (
             <button

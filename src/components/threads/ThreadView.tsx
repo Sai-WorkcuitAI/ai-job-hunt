@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { THREAD_STATUSES, statusPillClasses } from "@/lib/thread-status";
+import { statusPillClasses, sanitizeStatus, MAX_STATUS_LEN } from "@/lib/thread-status";
 import { renderMarkdown } from "@/lib/markdown";
 
 type Msg = { id: number; role: "user" | "assistant"; content: string; createdAt: string };
@@ -15,6 +15,7 @@ type Props = {
   url: string;
   jdText: string;
   status: string;
+  allStatuses: string[];
   hasPdf: boolean;
   jdSummary: string;
   summaryRewritten: string;
@@ -32,6 +33,7 @@ export function ThreadView(props: Props) {
 
   // Status
   const [status, setStatus] = useState(props.status);
+  const [statusOptions, setStatusOptions] = useState<string[]>(props.allStatuses);
 
   // Editable meta
   const [editing, setEditing] = useState(false);
@@ -100,12 +102,25 @@ export function ThreadView(props: Props) {
   async function changeStatus(next: string) {
     const prev = status;
     setStatus(next); // optimistic
+    if (!statusOptions.includes(next)) setStatusOptions((o) => [...o, next]);
     const res = await fetch(`/api/threads/${props.jobId}/status`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
     });
     if (!res.ok) setStatus(prev);
+  }
+
+  // Prompt for a new custom status label and apply it.
+  function addCustomStatus() {
+    const raw = window.prompt('New status label (e.g. "Pending Assessment"):', "");
+    if (raw == null) return; // cancelled
+    const s = sanitizeStatus(raw);
+    if (!s) {
+      alert(`Status must be 1–${MAX_STATUS_LEN} characters.`);
+      return;
+    }
+    changeStatus(s);
   }
 
   async function saveMeta() {
@@ -389,14 +404,17 @@ export function ThreadView(props: Props) {
           </div>
           <select
             value={status}
-            onChange={(e) => changeStatus(e.target.value)}
+            onChange={(e) =>
+              e.target.value === "__add__" ? addCustomStatus() : changeStatus(e.target.value)
+            }
             className={`shrink-0 min-h-[40px] px-2.5 rounded-lg border-0 text-sm font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent ${statusPillClasses(status)}`}
           >
-            {THREAD_STATUSES.map((s) => (
+            {statusOptions.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
+            <option value="__add__">+ Add custom status…</option>
           </select>
         </div>
       </div>
