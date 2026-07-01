@@ -15,6 +15,7 @@ import { renderTex } from "../latex.js";
 import type { RenderInput } from "../latex.js";
 import { buildTailoringPrompt, type TailoringOutput } from "./prompt.js";
 import { applyTailoring } from "./apply.js";
+import { SETTING_KEYS, getSettingValue } from "../settings.js";
 
 // Loose Prisma type — the concrete client lives in src/generated and we don't
 // want to couple this module to the `@/` path alias (which tsx can't resolve).
@@ -31,6 +32,9 @@ type PrismaLike = {
     update: (args: unknown) => Promise<unknown>;
   };
   tailoring: { upsert: (args: unknown) => Promise<unknown> };
+  setting: {
+    findUnique: (args: { where: { key: string } }) => Promise<{ value: string } | null>;
+  };
 };
 
 export function slugify(s: string): string {
@@ -90,6 +94,10 @@ export async function runTailoring(opts: {
 
   log(`Tailoring [${job.company.name}] ${job.title}`);
 
+  // User-editable prompt instructions (Settings → Resume prompt). Null ⇒ default.
+  const resumeInstructions =
+    (await getSettingValue(prisma, SETTING_KEYS.resumePrompt)) ?? undefined;
+
   // First attempt — default verbosity. If the JSON is truncated, retry once
   // with a compact prompt that asks for tighter outputs.
   let parsed: TailoringOutput | null = null;
@@ -103,7 +111,7 @@ export async function runTailoring(opts: {
         location: job.location,
         jdText: job.jdText,
       },
-      { compact: attempt === "compact" },
+      { compact: attempt === "compact", instructions: resumeInstructions },
     );
     raw = await callClaude(prompt, { model: "opus", timeoutMs: 240_000 });
     parsed = extractJson<TailoringOutput>(raw);

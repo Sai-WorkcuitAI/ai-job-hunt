@@ -54,6 +54,8 @@ next-env.d.ts
 
 # personal profile data — never commit. data/profile.example.json IS committed.
 /data/profile.private.json
+# Claude Project knowledge bundle — real resume/profile content, treat like profile.private.json
+/claude-project/
 
 # Per-user Claude Code settings (settings.json is committed)
 /.claude/settings.local.json

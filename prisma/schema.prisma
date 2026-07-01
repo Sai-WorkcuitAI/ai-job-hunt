@@ -169,3 +169,12 @@ model Application {
   status    String   @default("Saved")
   notes     String?
 }
+
+// Generic key-value app settings. Currently holds user-editable prompt
+// instruction overrides for the resume-tailoring and chat pipelines
+// (keys defined in src/lib/settings.ts). A missing row = use the code default.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

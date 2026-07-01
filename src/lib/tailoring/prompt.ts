@@ -73,26 +73,18 @@ function profileForPrompt(profile: RenderInput): string {
   return lines.join("\n");
 }
 
-export function buildTailoringPrompt(
-  profile: RenderInput,
-  job: { title: string; company: string; location: string | null; jdText: string },
-  options: { compact?: boolean } = {},
-): string {
-  const projCount = profile.projects.length;
-  const skillCount = profile.skills.length;
-  const compact = options.compact === true;
-
-  // Per-experience guidance about target bullet count, computed from the
-  // current pool size so the prompt is honest about what's available.
-  const expGuidance = profile.experience
-    .map((e, i) => {
-      const have = e.bullets.length;
-      const target = have <= 4 ? have : "5-7";
-      return `  - Experience[${i}] (${e.title} @ ${e.company}): has ${have} candidate bullets → target ${target} in the output`;
-    })
-    .join("\n");
-
-  return `You tailor a candidate's CV to a specific job description. You return a structured edit set, NOT the final resume — separate code applies your edits to a LaTeX template.
+// Editable instruction block for the resume-tailoring prompt — the part the
+// candidate can override from Settings. The dynamic data (per-experience
+// guidance, the candidate profile, and the job posting) is appended around it
+// by buildTailoringPrompt, so it is NOT part of this editable text.
+//
+// Placeholders substituted at build time (keep them to keep the value):
+//   {{EXPERIENCE_GUIDANCE}}  per-experience target bullet counts for this profile
+//   {{PROJECT_MAX_INDEX}}    highest valid index into the projects list
+//   {{SKILL_MAX_INDEX}}      highest valid index into the skills list
+//   {{JDSUMMARY_MAX_WORDS}}  per-bullet word cap for jdSummary (tightens on retry)
+//   {{RATIONALE_MAX_WORDS}}  word cap for the rationale (tightens on retry)
+export const DEFAULT_TAILORING_INSTRUCTIONS = `You tailor a candidate's CV to a specific job description. You return a structured edit set, NOT the final resume — separate code applies your edits to a LaTeX template.
 
 HARD RULES (the system rejects output that breaks these):
 
@@ -110,11 +102,11 @@ HARD RULES (the system rejects output that breaks these):
    - Each original index can appear at most ONCE across all ops. If you'd want to keep more than 7 strong bullets, MERGE related ones instead of dropping them.
    - When merging: the synthesized text must reflect only what the source bullets say — no new facts.
    - Per-experience target counts for THIS profile:
-${expGuidance}
+{{EXPERIENCE_GUIDANCE}}
 
 3. Index references must be valid:
-   - selectedProjectIndexes ⊂ [0..${projCount - 1}]
-   - skillReorder must be a permutation of [0..${skillCount - 1}]
+   - selectedProjectIndexes ⊂ [0..{{PROJECT_MAX_INDEX}}]
+   - skillReorder must be a permutation of [0..{{SKILL_MAX_INDEX}}]
    - Inside each experienceEdits[i]: experienceIndex must be valid, and every \`index\` or \`sourceIndexes\` must reference real bullets of that experience.
 
 4. Anti-duplication between Projects and Experience bullets:
@@ -123,9 +115,9 @@ ${expGuidance}
 5. The rewritten Summary paragraph: max 4 sentences, no markdown beyond \`**bold**\` for emphasis on hard skills/tech.
 
 6. OUTPUT SIZE BUDGET (this is hard — Opus has a fixed output ceiling and we've been hitting it):
-   - jdSummary: 3–4 bullets, ≤ ${compact ? 10 : 14} words each
+   - jdSummary: 3–4 bullets, ≤ {{JDSUMMARY_MAX_WORDS}} words each
    - summary: ≤ 4 sentences total
-   - rationale: ≤ ${compact ? 120 : 180} words. Use a tight bullet list, not paragraphs. One line per change. No section headers like "## Why" — just the list.
+   - rationale: ≤ {{RATIONALE_MAX_WORDS}} words. Use a tight bullet list, not paragraphs. One line per change. No section headers like "## Why" — just the list.
    - bulletRewrites[i].reason: ≤ 12 words
    - Total JSON response should be well under 4000 tokens. If you can't fit everything, drop reasons before dropping content.
 
@@ -157,7 +149,42 @@ Notes:
 - skillReorder: put the categories most relevant to the JD first. Don't drop categories — full permutation.
 - experienceEdits: target 5-7 bullets per role; use rewrites for vocabulary alignment and merges when many strong bullets would otherwise be dropped.
 - rationale: markdown explaining the top substantive changes including which bullets you merged/dropped and why. Shown to the candidate for review.
-- keywordCoverage: rough estimate (0-1) of how many of the JD's hard skill keywords are reflected in the final CV.
+- keywordCoverage: rough estimate (0-1) of how many of the JD's hard skill keywords are reflected in the final CV.`;
+
+export function buildTailoringPrompt(
+  profile: RenderInput,
+  job: { title: string; company: string; location: string | null; jdText: string },
+  options: { compact?: boolean; instructions?: string } = {},
+): string {
+  const projCount = profile.projects.length;
+  const skillCount = profile.skills.length;
+  const compact = options.compact === true;
+
+  // Per-experience guidance about target bullet count, computed from the
+  // current pool size so the prompt is honest about what's available.
+  const expGuidance = profile.experience
+    .map((e, i) => {
+      const have = e.bullets.length;
+      const target = have <= 4 ? have : "5-7";
+      return `  - Experience[${i}] (${e.title} @ ${e.company}): has ${have} candidate bullets → target ${target} in the output`;
+    })
+    .join("\n");
+
+  // Start from the user's override if present, else the code default, then fill
+  // in the profile-derived placeholders.
+  const instructions = (options.instructions || DEFAULT_TAILORING_INSTRUCTIONS)
+    .split("{{EXPERIENCE_GUIDANCE}}")
+    .join(expGuidance)
+    .split("{{PROJECT_MAX_INDEX}}")
+    .join(String(projCount - 1))
+    .split("{{SKILL_MAX_INDEX}}")
+    .join(String(skillCount - 1))
+    .split("{{JDSUMMARY_MAX_WORDS}}")
+    .join(String(compact ? 10 : 14))
+    .split("{{RATIONALE_MAX_WORDS}}")
+    .join(String(compact ? 120 : 180));
+
+  return `${instructions}
 
 ${profileForPrompt(profile)}
 

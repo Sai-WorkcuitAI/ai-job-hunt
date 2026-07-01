@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { loadProfile } from "@/lib/profile";
 import { callClaude } from "@/lib/llm";
 import { buildChatPrompt, type ChatTurn } from "@/lib/answer-questions";
+import { SETTING_KEYS, getSettingValue } from "@/lib/settings";
 
 export const maxDuration = 240; // Opus calls can run long
 
@@ -43,6 +44,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   });
 
   const profile = await loadProfile();
+  const chatInstructions =
+    (await getSettingValue(prisma, SETTING_KEYS.chatPrompt)) ?? undefined;
   const prompt = buildChatPrompt({
     profile,
     job: { title: job.title, company: job.company.name, jdText: job.jdText },
@@ -55,6 +58,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       : null,
     history,
     message: content,
+    instructions: chatInstructions,
   });
 
   try {

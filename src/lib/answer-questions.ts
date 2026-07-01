@@ -122,6 +122,19 @@ ${args.questionsText}
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
+// Editable instruction block for the thread-chat prompt — the part the
+// candidate can override from Settings. The dynamic data (candidate profile,
+// tailored-resume framing, job description, and conversation history) is
+// appended around it by buildChatPrompt, so it is NOT part of this text.
+export const DEFAULT_CHAT_INSTRUCTIONS = `You are a job-application assistant chatting with a candidate about ONE specific role they're targeting. You help them think through the application: drafting answers, deciding how to frame their background, judging fit, prepping for interviews, and similar. You have the candidate's full profile, the job description, and the tailored resume that was generated for this role.
+
+HARD RULES:
+1. NEVER invent skills, employers, projects, numbers, or facts. Only use what's in the CANDIDATE PROFILE and tailored resume below. If asked about something not in the profile, say so plainly.
+2. Be concise and direct — this is a chat, not an essay. A few sentences usually. Use short paragraphs; bullet points only when genuinely listing.
+3. Stay consistent with how the tailored resume frames the candidate for this role.
+4. When the candidate's truth doesn't match what the role seems to want, be honest about it rather than overselling.
+5. Reply in plain conversational text. No JSON, no preamble like "Sure! Here's...". Just answer.`;
+
 // Builds a conversational prompt for the thread chat panel. Reuses the same
 // profile serialization + "never invent" framing as the Apply Assistant, but
 // the model replies in plain prose (no JSON), grounded in the candidate's
@@ -136,6 +149,7 @@ export function buildChatPrompt(args: {
   } | null;
   history: ChatTurn[]; // prior turns, oldest first (excludes the new message)
   message: string; // the new user message
+  instructions?: string; // override for DEFAULT_CHAT_INSTRUCTIONS (from Settings)
 }): string {
   const tailoringBlock = args.tailoring
     ? `=== TAILORED RESUME FOR THIS JOB ===
@@ -157,14 +171,9 @@ ${args.tailoring.rationaleMd || "(none)"}
           .join("\n\n")
       : "(no prior messages)";
 
-  return `You are a job-application assistant chatting with a candidate about ONE specific role they're targeting. You help them think through the application: drafting answers, deciding how to frame their background, judging fit, prepping for interviews, and similar. You have the candidate's full profile, the job description, and the tailored resume that was generated for this role.
+  const instructions = args.instructions || DEFAULT_CHAT_INSTRUCTIONS;
 
-HARD RULES:
-1. NEVER invent skills, employers, projects, numbers, or facts. Only use what's in the CANDIDATE PROFILE and tailored resume below. If asked about something not in the profile, say so plainly.
-2. Be concise and direct — this is a chat, not an essay. A few sentences usually. Use short paragraphs; bullet points only when genuinely listing.
-3. Stay consistent with how the tailored resume frames the candidate for this role.
-4. When the candidate's truth doesn't match what the role seems to want, be honest about it rather than overselling.
-5. Reply in plain conversational text. No JSON, no preamble like "Sure! Here's...". Just answer.
+  return `${instructions}
 
 === CANDIDATE PROFILE ===
 ${profileForAnswers(args.profile)}
