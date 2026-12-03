@@ -13,6 +13,7 @@
 
 import "dotenv/config";
 import { PrismaClient } from "@/generated/prisma/client";
+import { matchResumeProfile, type JobSkillRequirements } from "./profile-match.js";
 import type {
   Bullet,
   ContactLink,
@@ -24,6 +25,7 @@ import type {
 } from "./latex.js";
 
 let _prisma: PrismaClient | null = null;
+const internalDraftContext = { contains: "internal design draft" };
 function getPrisma(): PrismaClient {
   if (!_prisma) _prisma = new PrismaClient();
   return _prisma;
@@ -69,6 +71,32 @@ export async function listResumeProfiles(): Promise<ResumeProfileSummary[]> {
     select: { id: true, name: true, description: true, isDefault: true },
   });
   return rows;
+}
+
+export async function recommendResumeProfile(job: {
+  title: string;
+  jdText: string;
+  requirements?: JobSkillRequirements;
+}) {
+  const profiles = await getPrisma().resumeProfile.findMany({
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      isDefault: true,
+      skills: { select: { items: true } },
+      projects: {
+        where: { context: internalDraftContext },
+        select: { bullets: true },
+      },
+    },
+  });
+  return matchResumeProfile(profiles.map(({ skills, projects, ...profile }) => ({
+    ...profile,
+    skills: skills.flatMap(({ items }) => parseStringArray(items)),
+    draftText: projects.flatMap(({ bullets }) => parseBullets(bullets).map(({ text }) => text)).join("\n"),
+  })), job);
 }
 
 // The default resume profile's id: the one flagged isDefault, else the first.
@@ -129,7 +157,7 @@ export async function loadProfile(resumeProfileId?: number | null): Promise<Rend
     orderBy: { orderIndex: "asc" },
   });
   const projects = await prisma.project.findMany({
-    where,
+    where: { ...where, OR: [{ context: null }, { NOT: { context: internalDraftContext } }] },
     orderBy: { orderIndex: "asc" },
   });
   const skills = await prisma.skill.findMany({

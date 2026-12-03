@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import type { JobSkillRequirements, ProfileMatch } from "@/lib/profile-match";
 
 type Step = "paste" | "confirm" | "creating";
 
@@ -20,16 +21,16 @@ export default function NewThreadPage() {
   const [error, setError] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<ResumeProfileOption[]>([]);
   const [profileId, setProfileId] = useState<string>("");
+  const [profileMatch, setProfileMatch] = useState<ProfileMatch | null>(null);
+  const [requirements, setRequirements] = useState<JobSkillRequirements>();
 
-  // Resume profiles for the picker; preselect the default one.
+  // Resume profiles for the manual override. Automatic matching is the default.
   useEffect(() => {
     fetch("/api/resume-profiles")
       .then((r) => r.json())
       .then((d) => {
         const list: ResumeProfileOption[] = d.profiles || [];
         setProfiles(list);
-        const def = list.find((p) => p.isDefault) || list[0];
-        if (def) setProfileId(String(def.id));
       })
       .catch(() => {});
   }, []);
@@ -61,6 +62,8 @@ export default function NewThreadPage() {
       if (!company) setCompany(data.company || "");
       if (!role) setRole(data.role || "");
       if (!location) setLocation(data.location || "");
+      setProfileMatch(data.profileMatch ?? null);
+      setRequirements(data.requirements);
       setStep("confirm");
     } catch {
       // Couldn't reach our own API — let the user proceed and fill in manually.
@@ -89,6 +92,7 @@ export default function NewThreadPage() {
           url,
           location,
           resumeProfileId: profileId ? Number(profileId) : null,
+          requirements,
         }),
       });
       const data = await res.json();
@@ -143,6 +147,7 @@ export default function NewThreadPage() {
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
+              disabled={busy}
               inputMode="url"
               placeholder="https://…  — paste a link to auto-fill from the posting"
               className={inputClass}
@@ -160,7 +165,12 @@ export default function NewThreadPage() {
             </div>
             <textarea
               value={jdText}
-              onChange={(e) => setJdText(e.target.value)}
+              onChange={(e) => {
+                setJdText(e.target.value);
+                setProfileMatch(null);
+                setRequirements(undefined);
+              }}
+              disabled={busy}
               rows={12}
               placeholder="Paste the full job description here…"
               className="block w-full px-3 py-2 rounded-lg border border-zinc-300 bg-white text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-accent"
@@ -185,7 +195,10 @@ export default function NewThreadPage() {
                   <span className="text-zinc-600">Role</span>
                   <input
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
+                    onChange={(e) => {
+                      setRole(e.target.value);
+                      setProfileMatch(null);
+                    }}
                     className={inputClass + " mt-1"}
                   />
                 </label>
@@ -214,6 +227,9 @@ export default function NewThreadPage() {
                       onChange={(e) => setProfileId(e.target.value)}
                       className={inputClass + " mt-1"}
                     >
+                      <option value="">
+                        {profileMatch ? `Automatic · ${profileMatch.name}` : "Automatic · Best matching profile"}
+                      </option>
                       {profiles.map((p) => (
                         <option key={p.id} value={String(p.id)}>
                           {p.name}
@@ -221,6 +237,25 @@ export default function NewThreadPage() {
                         </option>
                       ))}
                     </select>
+                    {!profileId && profileMatch && (
+                      <span className="mt-2 block space-y-1 text-xs text-zinc-500" aria-live="polite">
+                        <span className="block">
+                          {profileMatch.reason === "default"
+                            ? "Default profile selected because there is no clear match."
+                            : "Suggested from the job’s skills and the profile’s focus."}
+                        </span>
+                        {profileMatch.matchedSkills.length > 0 && (
+                          <span className="block">
+                            Listed skills matched: {profileMatch.matchedSkills.slice(0, 8).join(", ")}.
+                          </span>
+                        )}
+                        {profileMatch.draftKeywords.length > 0 && (
+                          <span className="block">
+                            Draft keywords used for routing: {profileMatch.draftKeywords.slice(0, 8).join(", ")}.
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </label>
                 )}
               </div>

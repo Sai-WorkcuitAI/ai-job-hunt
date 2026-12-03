@@ -6,7 +6,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { spawnTailoring } from "@/lib/tailoring/spawn";
-import { resolveResumeProfileId } from "@/lib/profile";
+import { recommendResumeProfile, resolveResumeProfileId } from "@/lib/profile";
+import { parseJobSkillRequirements } from "@/lib/profile-match";
 
 export const maxDuration = 30;
 
@@ -24,8 +25,9 @@ type Body = {
   role?: string;
   url?: string;
   location?: string;
-  // Which resume profile to tailor from. Omitted/null = the default profile.
+  // An explicit choice overrides automatic profile matching.
   resumeProfileId?: number | null;
+  requirements?: unknown;
 };
 
 export async function POST(req: Request) {
@@ -46,6 +48,13 @@ export async function POST(req: Request) {
     if (!resumeProfileId) {
       return NextResponse.json({ error: "That resume profile no longer exists." }, { status: 400 });
     }
+  } else {
+    const match = await recommendResumeProfile({
+      title: role,
+      jdText,
+      requirements: parseJobSkillRequirements(body.requirements),
+    });
+    resumeProfileId = match?.id ?? null;
   }
 
   // Reuse a Company row by name; create one (marked manual) if it's new.
