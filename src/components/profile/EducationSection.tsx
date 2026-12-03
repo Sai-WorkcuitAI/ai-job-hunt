@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CollapsibleCard } from "./CollapsibleCard";
+import { useResumeProfileId } from "./ResumeProfileContext";
 
 export type EducationRow = {
   id: number;
@@ -42,6 +43,7 @@ function EducationForm({
     coursework: initial.coursework.join(", "),
   });
   const [busy, setBusy] = useState(false);
+  const resumeProfileId = useResumeProfileId();
 
   async function save() {
     if (!form.institution.trim() || !form.degree.trim() || !form.startDate.trim()) {
@@ -57,6 +59,7 @@ function EducationForm({
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          resumeProfileId,
           institution: form.institution,
           location: form.location || null,
           degree: form.degree,

@@ -11,6 +11,10 @@ import {
   type EducationRow,
 } from "@/components/profile/EducationSection";
 import type { Bullet } from "@/components/profile/BulletList";
+import { ResumeProfileBar } from "@/components/profile/ResumeProfileBar";
+import { ResumeProfileHeader } from "@/components/profile/ResumeProfileHeader";
+import { ResumeProfileProvider } from "@/components/profile/ResumeProfileContext";
+import { getDefaultResumeProfileId } from "@/lib/profile";
 
 // CRUD page — always render fresh so edits show up immediately.
 export const dynamic = "force-dynamic";
@@ -41,16 +45,34 @@ function parseStringArray(s: string | null | undefined): string[] {
   }
 }
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ p?: string }>;
+}) {
+  const { p } = await searchParams;
+  const resumeProfiles = await prisma.resumeProfile.findMany({
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+  });
+  // ?p=<id> picks the profile; otherwise (or if it's stale) open the default.
+  const requested = Number(p);
+  const defaultId = await getDefaultResumeProfileId();
+  const current =
+    resumeProfiles.find((r) => r.id === requested) ??
+    resumeProfiles.find((r) => r.id === defaultId) ??
+    resumeProfiles[0] ??
+    null;
+  const where = { resumeProfileId: current?.id ?? -1 };
+
   const [profile, experience, projects, skills, education] = await Promise.all([
     prisma.profile.findFirst(),
-    prisma.experience.findMany({ orderBy: { orderIndex: "asc" } }),
-    prisma.project.findMany({ orderBy: { orderIndex: "asc" } }),
-    prisma.skill.findMany({ orderBy: { priority: "desc" } }),
-    prisma.education.findMany({ orderBy: { orderIndex: "asc" } }),
+    prisma.experience.findMany({ where, orderBy: { orderIndex: "asc" } }),
+    prisma.project.findMany({ where, orderBy: { orderIndex: "asc" } }),
+    prisma.skill.findMany({ where, orderBy: { priority: "desc" } }),
+    prisma.education.findMany({ where, orderBy: { orderIndex: "asc" } }),
   ]);
 
-  if (!profile) {
+  if (!profile || !current) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-12">
         <p>
@@ -108,9 +130,14 @@ export default async function ProfilePage() {
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Profile</h1>
         <span className="hidden sm:block text-xs text-zinc-500">
-          Source of truth for resume tailoring — edits flow into every future PDF
+          Each profile is its own source of truth for resume tailoring
         </span>
       </div>
+
+      <ResumeProfileBar
+        profiles={resumeProfiles.map((r) => ({ id: r.id, name: r.name, isDefault: r.isDefault }))}
+        activeId={current.id}
+      />
 
       <ProfileBasicsSection
         profile={{
@@ -123,18 +150,35 @@ export default async function ProfilePage() {
           linkedinUrl: profile.linkedinUrl,
           githubUrl: profile.githubUrl,
           portfolioUrl: profile.portfolioUrl,
-          summaryBase: profile.summaryBase,
           visaStatus: profile.visaStatus,
         }}
       />
 
+      {/* key resets the client components' local state when switching profiles. */}
+      <ResumeProfileHeader
+        key={`header-${current.id}`}
+        profile={{
+          id: current.id,
+          name: current.name,
+          description: current.description,
+          summary: current.summary,
+          isDefault: current.isDefault,
+        }}
+        canDelete={resumeProfiles.length > 1}
+      />
+
       {/* Accordion cards: stacked on mobile, side-by-side on desktop. */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 lg:items-start">
-        <ExperienceSection items={experienceRows} />
-        <ProjectSection items={projectRows} />
-        <SkillSection items={skillRows} />
-        <EducationSection items={educationRows} />
-      </div>
+      <ResumeProfileProvider id={current.id}>
+        <div
+          key={`sections-${current.id}`}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 lg:items-start"
+        >
+          <ExperienceSection items={experienceRows} />
+          <ProjectSection items={projectRows} />
+          <SkillSection items={skillRows} />
+          <EducationSection items={educationRows} />
+        </div>
+      </ResumeProfileProvider>
 
       <div className="pt-2 text-xs text-zinc-400">
         <a href="/jobs" className="hover:text-zinc-600 hover:underline">

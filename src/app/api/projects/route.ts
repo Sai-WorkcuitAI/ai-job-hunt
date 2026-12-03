@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { resolveResumeProfileId } from "@/lib/profile";
 
 type Bullet = { text: string; tags?: string[] };
 
@@ -29,9 +30,19 @@ export async function POST(req: Request) {
   if (!body.name?.trim()) {
     return NextResponse.json({ error: "name required" }, { status: 400 });
   }
-  const maxOrder = await prisma.project.aggregate({ _max: { orderIndex: true } });
+  const resumeProfileId = await resolveResumeProfileId(
+    (body as { resumeProfileId?: unknown }).resumeProfileId,
+  );
+  if (!resumeProfileId) {
+    return NextResponse.json({ error: "resume profile not found" }, { status: 400 });
+  }
+  const maxOrder = await prisma.project.aggregate({
+    where: { resumeProfileId },
+    _max: { orderIndex: true },
+  });
   const proj = await prisma.project.create({
     data: {
+      resumeProfileId,
       name: body.name.trim(),
       context: body.context?.trim() || null,
       startDate: body.startDate?.trim() || null,

@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { spawnTailoring } from "@/lib/tailoring/spawn";
+import { resolveResumeProfileId } from "@/lib/profile";
 
 export const maxDuration = 30;
 
@@ -23,6 +24,8 @@ type Body = {
   role?: string;
   url?: string;
   location?: string;
+  // Which resume profile to tailor from. Omitted/null = the default profile.
+  resumeProfileId?: number | null;
 };
 
 export async function POST(req: Request) {
@@ -35,6 +38,14 @@ export async function POST(req: Request) {
 
   if (jdText.length < 20) {
     return NextResponse.json({ error: "Job description is required." }, { status: 400 });
+  }
+
+  let resumeProfileId: number | null = null;
+  if (body.resumeProfileId !== null && body.resumeProfileId !== undefined) {
+    resumeProfileId = await resolveResumeProfileId(body.resumeProfileId);
+    if (!resumeProfileId) {
+      return NextResponse.json({ error: "That resume profile no longer exists." }, { status: 400 });
+    }
   }
 
   // Reuse a Company row by name; create one (marked manual) if it's new.
@@ -64,6 +75,7 @@ export async function POST(req: Request) {
       jdText,
       source: "manual",
       status: "new",
+      resumeProfileId,
       application: { create: { status: "Saved", channel: "manual" } },
     },
   });

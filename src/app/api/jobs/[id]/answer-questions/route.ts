@@ -23,7 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   });
   if (!job) return NextResponse.json({ error: "job not found" }, { status: 404 });
 
-  const profile = await loadProfile();
+  const profile = await loadProfile(job.tailoring?.resumeProfileId ?? job.resumeProfileId);
   const prompt = buildAnswerPrompt({
     profile,
     job: { title: job.title, company: job.company.name, jdText: job.jdText },

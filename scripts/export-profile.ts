@@ -1,5 +1,6 @@
-// Dumps the current profile + experience + projects + skills + education
-// from the SQLite DB into data/profile.private.json. Gitignored, used by
+// Dumps the contact profile plus every resume profile (each with its own
+// summary, experience, projects, skills and education) from the SQLite DB
+// into data/profile.private.json. Gitignored, used by
 // prisma/seed.ts on future re-seeds (and the public example file is kept
 // in sync structurally).
 //
@@ -32,10 +33,15 @@ async function main() {
     console.error("No profile in DB.");
     process.exit(1);
   }
-  const experience = await prisma.experience.findMany({ orderBy: { orderIndex: "asc" } });
-  const projects = await prisma.project.findMany({ orderBy: { orderIndex: "asc" } });
-  const skills = await prisma.skill.findMany({ orderBy: { priority: "desc" } });
-  const education = await prisma.education.findMany({ orderBy: { orderIndex: "asc" } });
+  const resumeProfiles = await prisma.resumeProfile.findMany({
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+    include: {
+      experiences: { orderBy: { orderIndex: "asc" } },
+      projects: { orderBy: { orderIndex: "asc" } },
+      skills: { orderBy: { priority: "desc" } },
+      educations: { orderBy: { orderIndex: "asc" } },
+    },
+  });
 
   const dump = {
     profile: {
@@ -49,49 +55,60 @@ async function main() {
       portfolioUrl: profile.portfolioUrl,
       githubUrl: profile.githubUrl,
       websiteUrl: profile.websiteUrl,
-      summaryBase: profile.summaryBase,
       visaStatus: profile.visaStatus,
       targetArchetypes: parseJsonArray<string>(profile.targetArchetypes),
     },
-    education: education.map((e) => ({
-      institution: e.institution,
-      location: e.location,
-      degree: e.degree,
-      startDate: e.startDate,
-      endDate: e.endDate,
-      coursework: parseJsonArray<string>(e.coursework),
-      orderIndex: e.orderIndex,
-    })),
-    experience: experience.map((x) => ({
-      company: x.company,
-      title: x.title,
-      location: x.location,
-      startDate: x.startDate,
-      endDate: x.endDate,
-      orderIndex: x.orderIndex,
-      bullets: parseJsonArray<{ text: string; tags?: string[] }>(x.bullets),
-    })),
-    projects: projects.map((p) => ({
-      name: p.name,
-      context: p.context,
-      startDate: p.startDate,
-      endDate: p.endDate,
-      url: p.url,
-      isPersonal: p.isPersonal,
-      orderIndex: p.orderIndex,
-      tags: parseJsonArray<string>(p.tags),
-      bullets: parseJsonArray<{ text: string; tags?: string[] }>(p.bullets),
-    })),
-    skills: skills.map((s) => ({
-      category: s.category,
-      priority: s.priority,
-      items: parseJsonArray<string>(s.items),
+    resumeProfiles: resumeProfiles.map((rp) => ({
+      name: rp.name,
+      description: rp.description,
+      summary: rp.summary,
+      isDefault: rp.isDefault,
+      education: rp.educations.map((e) => ({
+        institution: e.institution,
+        location: e.location,
+        degree: e.degree,
+        startDate: e.startDate,
+        endDate: e.endDate,
+        coursework: parseJsonArray<string>(e.coursework),
+        orderIndex: e.orderIndex,
+      })),
+      experience: rp.experiences.map((x) => ({
+        company: x.company,
+        title: x.title,
+        location: x.location,
+        startDate: x.startDate,
+        endDate: x.endDate,
+        orderIndex: x.orderIndex,
+        bullets: parseJsonArray<{ text: string; tags?: string[] }>(x.bullets),
+      })),
+      projects: rp.projects.map((p) => ({
+        name: p.name,
+        context: p.context,
+        startDate: p.startDate,
+        endDate: p.endDate,
+        url: p.url,
+        isPersonal: p.isPersonal,
+        orderIndex: p.orderIndex,
+        tags: parseJsonArray<string>(p.tags),
+        bullets: parseJsonArray<{ text: string; tags?: string[] }>(p.bullets),
+      })),
+      skills: rp.skills.map((sk) => ({
+        category: sk.category,
+        priority: sk.priority,
+        items: parseJsonArray<string>(sk.items),
+      })),
     })),
   };
 
   await fs.writeFile(outPath, JSON.stringify(dump, null, 2) + "\n", "utf-8");
   console.log(
-    `Wrote ${outPath}\n  profile=1  experience=${dump.experience.length}  projects=${dump.projects.length}  skills=${dump.skills.length}  education=${dump.education.length}`,
+    `Wrote ${outPath}\n` +
+      dump.resumeProfiles
+        .map(
+          (rp) =>
+            `  [${rp.name}] experience=${rp.experience.length}  projects=${rp.projects.length}  skills=${rp.skills.length}  education=${rp.education.length}`,
+        )
+        .join("\n"),
   );
   await prisma.$disconnect();
 }

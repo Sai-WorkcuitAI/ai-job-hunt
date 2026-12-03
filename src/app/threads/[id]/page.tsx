@@ -22,13 +22,20 @@ export default async function ThreadPage({
       include: {
         company: { select: { name: true } },
         application: { select: { status: true } },
-        tailoring: true,
+        tailoring: { include: { resumeProfile: { select: { name: true } } } },
         messages: { orderBy: { createdAt: "asc" } },
       },
     }),
     searchParams,
   ]);
   if (!job) notFound();
+
+  const resumeProfiles = await prisma.resumeProfile.findMany({
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, isDefault: true },
+  });
+  const defaultProfileId =
+    resumeProfiles.find((p) => p.isDefault)?.id ?? resumeProfiles[0]?.id ?? null;
 
   // Statuses offered in the selector: built-ins + any custom ones already in
   // use across threads + this thread's current status.
@@ -63,6 +70,9 @@ export default async function ThreadPage({
         createdAt: m.createdAt.toISOString(),
       }))}
       initialTailoringLog={(sp.tailoring as string) || null}
+      resumeProfiles={resumeProfiles}
+      selectedProfileId={job.resumeProfileId ?? defaultProfileId}
+      builtFromProfileName={job.tailoring?.resumeProfile?.name ?? null}
     />
   );
 }

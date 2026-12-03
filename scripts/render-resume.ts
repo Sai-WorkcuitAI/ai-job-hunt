@@ -23,7 +23,10 @@ function run(cmd: string, args: string[], cwd: string): Promise<number> {
 }
 
 async function main() {
-  const profile = await loadProfile();
+  // Optional: --profile <id> renders that resume profile; default otherwise.
+  const i = process.argv.indexOf("--profile");
+  const profileId = i >= 0 ? Number(process.argv[i + 1]) : null;
+  const profile = await loadProfile(Number.isInteger(profileId) ? profileId : null);
   const tex = await renderTex(profile, path.join(projectRoot, "templates", "cv-template.tex"));
 
   const outDir = path.join(projectRoot, "output");

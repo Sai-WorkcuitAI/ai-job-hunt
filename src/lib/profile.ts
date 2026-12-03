@@ -5,6 +5,11 @@
 // The tailoring pipeline reuses loadProfile() and then mutates the RenderInput
 // (rewrites summary, reorders bullets/skills/projects) before passing it to
 // renderTex().
+//
+// Multiple resume profiles: contact details come from the singleton Profile
+// row; summary, experience, projects, skills and education come from one
+// ResumeProfile (e.g. "Full Stack", "Applied AI"). Callers pass the id of the
+// profile to use; null/undefined means the default profile.
 
 import "dotenv/config";
 import { PrismaClient } from "@/generated/prisma/client";
@@ -50,23 +55,89 @@ function parseStringArray(json: string | null | undefined): string[] {
   }
 }
 
-export async function loadProfile(): Promise<RenderInput> {
+export type ResumeProfileSummary = {
+  id: number;
+  name: string;
+  description: string | null;
+  isDefault: boolean;
+};
+
+// All resume profiles, in display order (default first among equal order).
+export async function listResumeProfiles(): Promise<ResumeProfileSummary[]> {
+  const rows = await getPrisma().resumeProfile.findMany({
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, description: true, isDefault: true },
+  });
+  return rows;
+}
+
+// The default resume profile's id: the one flagged isDefault, else the first.
+export async function getDefaultResumeProfileId(): Promise<number | null> {
+  const prisma = getPrisma();
+  const flagged = await prisma.resumeProfile.findFirst({
+    where: { isDefault: true },
+    orderBy: { id: "asc" },
+    select: { id: true },
+  });
+  if (flagged) return flagged.id;
+  const first = await prisma.resumeProfile.findFirst({
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+    select: { id: true },
+  });
+  return first?.id ?? null;
+}
+
+// Turns a client-supplied id into a real ResumeProfile id.
+//   null/undefined/""  → the default profile
+//   a valid existing id → that id
+//   anything else       → null (caller should 400)
+export async function resolveResumeProfileId(raw: unknown): Promise<number | null> {
+  if (raw === null || raw === undefined || raw === "") {
+    return getDefaultResumeProfileId();
+  }
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const row = await getPrisma().resumeProfile.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
+export async function loadProfile(resumeProfileId?: number | null): Promise<RenderInput> {
   const prisma = getPrisma();
   const profile = await prisma.profile.findFirst();
   if (!profile) {
     throw new Error("No profile row found. Run `npm run db:seed`.");
   }
 
+  const rpId = resumeProfileId ?? (await getDefaultResumeProfileId());
+  const resumeProfile = rpId
+    ? await prisma.resumeProfile.findUnique({ where: { id: rpId } })
+    : null;
+  if (!resumeProfile) {
+    throw new Error(
+      resumeProfileId
+        ? `Resume profile ${resumeProfileId} not found.`
+        : "No resume profile found. Create one on /profile or run `npm run db:seed`.",
+    );
+  }
+  const where = { resumeProfileId: resumeProfile.id };
+
   const experience = await prisma.experience.findMany({
+    where,
     orderBy: { orderIndex: "asc" },
   });
   const projects = await prisma.project.findMany({
+    where,
     orderBy: { orderIndex: "asc" },
   });
   const skills = await prisma.skill.findMany({
+    where,
     orderBy: { priority: "desc" },
   });
   const education = await prisma.education.findMany({
+    where,
     orderBy: { orderIndex: "asc" },
   });
 
@@ -114,7 +185,7 @@ export async function loadProfile(): Promise<RenderInput> {
     city: profile.city,
     state: profile.state,
     links,
-    summary: profile.summaryBase,
+    summary: resumeProfile.summary,
     education: educationBlocks,
     experience: experienceBlocks,
     projects: projectBlocks,

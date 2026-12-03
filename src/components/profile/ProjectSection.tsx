@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BulletList, type Bullet } from "./BulletList";
 import { CollapsibleCard } from "./CollapsibleCard";
+import { useResumeProfileId } from "./ResumeProfileContext";
 
 export type ProjectRow = {
   id: number;
@@ -44,6 +45,7 @@ function ProjectForm({
 }) {
   const [form, setForm] = useState<ProjectRow>(initial);
   const [busy, setBusy] = useState(false);
+  const resumeProfileId = useResumeProfileId();
 
   async function save() {
     if (!form.name.trim()) {
@@ -59,6 +61,7 @@ function ProjectForm({
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          resumeProfileId,
           name: form.name,
           context: form.context || null,
           startDate: form.startDate || null,

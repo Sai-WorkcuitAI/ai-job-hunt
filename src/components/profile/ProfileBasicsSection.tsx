@@ -13,7 +13,6 @@ type Profile = {
   linkedinUrl: string | null;
   githubUrl: string | null;
   portfolioUrl: string | null;
-  summaryBase: string;
   visaStatus: string | null;
 };
 
@@ -51,7 +50,6 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
     linkedinUrl: profile.linkedinUrl || "",
     githubUrl: profile.githubUrl || "",
     portfolioUrl: profile.portfolioUrl || "",
-    summaryBase: profile.summaryBase,
     visaStatus: profile.visaStatus || "",
   });
 
@@ -70,7 +68,6 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
           linkedinUrl: form.linkedinUrl || null,
           githubUrl: form.githubUrl || null,
           portfolioUrl: form.portfolioUrl || null,
-          summaryBase: form.summaryBase,
           visaStatus: form.visaStatus || null,
         }),
       });
@@ -95,7 +92,8 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
           Edit
         </button>
         <h2 className="font-semibold mb-2">{profile.fullName}</h2>
-        <div className="text-sm text-zinc-600 flex flex-wrap gap-3 mb-4">
+        <p className="text-xs text-zinc-500 mb-2">Contact details are shared by every profile.</p>
+        <div className="text-sm text-zinc-600 flex flex-wrap gap-3">
           {profile.phone && <span>{profile.phone}</span>}
           <span>{profile.email}</span>
           {profile.city && profile.state && (
@@ -119,9 +117,6 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
             </a>
           )}
         </div>
-        <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-wrap">
-          {profile.summaryBase}
-        </p>
         {profile.visaStatus && (
           <div className="mt-4 text-xs text-zinc-600 bg-zinc-50 rounded p-3 border border-zinc-200">
             <strong>Visa:</strong> {profile.visaStatus}
@@ -143,15 +138,6 @@ export function ProfileBasicsSection({ profile }: { profile: Profile }) {
         <Input label="Portfolio URL" value={form.portfolioUrl} onChange={(v) => setForm({ ...form, portfolioUrl: v })} />
         <Input label="GitHub URL" value={form.githubUrl} onChange={(v) => setForm({ ...form, githubUrl: v })} />
       </div>
-      <label className="block text-xs text-zinc-600">
-        Base summary (LLM uses this as the seed; per-job rewrites happen during tailoring)
-        <textarea
-          value={form.summaryBase}
-          onChange={(e) => setForm({ ...form, summaryBase: e.target.value })}
-          rows={5}
-          className="block w-full mt-0.5 px-2 py-1 rounded border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-accent"
-        />
-      </label>
       <label className="block text-xs text-zinc-600">
         Visa status (used as scoring context)
         <input

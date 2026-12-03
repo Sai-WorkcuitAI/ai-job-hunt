@@ -9,7 +9,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { loadProfile } from "../profile.js";
+import { getDefaultResumeProfileId, loadProfile } from "../profile.js";
 import { callClaude, extractJson } from "../llm.js";
 import { renderTex } from "../latex.js";
 import type { RenderInput } from "../latex.js";
@@ -28,6 +28,7 @@ type PrismaLike = {
       jdText: string;
       company: { name: string };
       tailoring: unknown;
+      resumeProfileId: number | null;
     } | null>;
     update: (args: unknown) => Promise<unknown>;
   };
@@ -82,7 +83,6 @@ export async function runTailoring(opts: {
   const { prisma, jobId } = opts;
   const projectRoot = opts.projectRoot || process.cwd();
   const log = opts.log || (() => {});
-  const profile = opts.profile || (await loadProfile());
 
   const job = await prisma.job.findUnique({
     where: { id: jobId },
@@ -92,7 +92,13 @@ export async function runTailoring(opts: {
     return { ok: false, pdfPath: null, warnings: [], error: `Job ${jobId} not found` };
   }
 
-  log(`Tailoring [${job.company.name}] ${job.title}`);
+  // Tailor from the job's chosen resume profile, else the default one. A
+  // preloaded `opts.profile` (batch CLI) is only reused for default-profile jobs.
+  const resumeProfileId = job.resumeProfileId ?? (await getDefaultResumeProfileId());
+  const profile =
+    !job.resumeProfileId && opts.profile ? opts.profile : await loadProfile(resumeProfileId);
+
+  log(`Tailoring [${job.company.name}] ${job.title} (resume profile #${resumeProfileId})`);
 
   // User-editable prompt instructions (Settings → Resume prompt). Null ⇒ default.
   const resumeInstructions =
@@ -154,6 +160,7 @@ export async function runTailoring(opts: {
     rationaleMd: parsed.rationale || "",
     keywordCoverage: typeof parsed.keywordCoverage === "number" ? parsed.keywordCoverage : null,
     modelUsed: "opus",
+    resumeProfileId,
   };
 
   await prisma.tailoring.upsert({
