@@ -56,7 +56,7 @@ async function main() {
   }
   await logLine(logPath, `Using adapter: ${adapter.name}`);
 
-  const profile = await loadProfile();
+  const profile = await loadProfile(job.tailoring?.resumeProfileId ?? job.resumeProfileId);
 
   let browser: Browser | null = null;
   try {

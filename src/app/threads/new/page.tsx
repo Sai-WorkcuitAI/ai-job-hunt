@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type Step = "paste" | "confirm" | "creating";
+
+type ResumeProfileOption = { id: number; name: string; isDefault: boolean };
 
 export default function NewThreadPage() {
   const router = useRouter();
@@ -16,6 +18,21 @@ export default function NewThreadPage() {
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState<ResumeProfileOption[]>([]);
+  const [profileId, setProfileId] = useState<string>("");
+
+  // Resume profiles for the picker; preselect the default one.
+  useEffect(() => {
+    fetch("/api/resume-profiles")
+      .then((r) => r.json())
+      .then((d) => {
+        const list: ResumeProfileOption[] = d.profiles || [];
+        setProfiles(list);
+        const def = list.find((p) => p.isDefault) || list[0];
+        if (def) setProfileId(String(def.id));
+      })
+      .catch(() => {});
+  }, []);
 
   async function extractAndContinue() {
     setError(null);
@@ -65,7 +82,14 @@ export default function NewThreadPage() {
       const res = await fetch("/api/threads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jdText, company, role, url, location }),
+        body: JSON.stringify({
+          jdText,
+          company,
+          role,
+          url,
+          location,
+          resumeProfileId: profileId ? Number(profileId) : null,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -182,6 +206,23 @@ export default function NewThreadPage() {
                     className={inputClass + " mt-1"}
                   />
                 </label>
+                {profiles.length > 0 && (
+                  <label className="text-sm sm:col-span-2">
+                    <span className="text-zinc-600">Tailor from profile</span>
+                    <select
+                      value={profileId}
+                      onChange={(e) => setProfileId(e.target.value)}
+                      className={inputClass + " mt-1"}
+                    >
+                      {profiles.map((p) => (
+                        <option key={p.id} value={String(p.id)}>
+                          {p.name}
+                          {p.isDefault ? " (default)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
             </div>
           )}

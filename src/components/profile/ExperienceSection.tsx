@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BulletList, type Bullet } from "./BulletList";
 import { CollapsibleCard } from "./CollapsibleCard";
+import { useResumeProfileId } from "./ResumeProfileContext";
 
 export type ExperienceRow = {
   id: number;
@@ -40,6 +41,7 @@ function ExperienceForm({
 }) {
   const [form, setForm] = useState<ExperienceRow>(initial);
   const [busy, setBusy] = useState(false);
+  const resumeProfileId = useResumeProfileId();
 
   async function save() {
     if (!form.company.trim() || !form.title.trim() || !form.startDate.trim()) {
@@ -55,6 +57,7 @@ function ExperienceForm({
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          resumeProfileId,
           company: form.company,
           title: form.title,
           location: form.location || null,

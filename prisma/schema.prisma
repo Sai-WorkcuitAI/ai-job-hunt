@@ -15,115 +15,155 @@ datasource db {
 // -------- Profile --------
 
 model Profile {
-  id              Int      @id @default(autoincrement())
-  fullName        String
-  phone           String?
-  email           String
-  city            String?
-  state           String?
-  country         String?
-  linkedinUrl     String?
-  githubUrl       String?
-  portfolioUrl    String?
-  websiteUrl      String?
-  summaryBase     String   // default summary; AI rewrites per JD
-  visaStatus      String?  // e.g. "STEM OPT until Feb 2028, needs H1B sponsorship eventually"
+  id               Int      @id @default(autoincrement())
+  fullName         String
+  phone            String?
+  email            String
+  city             String?
+  state            String?
+  country          String?
+  linkedinUrl      String?
+  githubUrl        String?
+  portfolioUrl     String?
+  websiteUrl       String?
+  summaryBase      String // legacy: copied into the first ResumeProfile.summary on migration; no longer read
+  visaStatus       String? // e.g. "STEM OPT until Feb 2028, needs H1B sponsorship eventually"
   targetArchetypes String? // JSON array: ["ios","fullstack","backend","ai"]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+// A resume "track" (e.g. Full Stack, Applied AI, Forward Deployed). Each one
+// carries its own summary, experience, projects, skills and education, so the
+// tailoring model only reads bullets relevant to that kind of role. Contact
+// details and visa status stay on the singleton Profile above.
+model ResumeProfile {
+  id          Int          @id @default(autoincrement())
+  name        String // "Full Stack Developer"
+  description String? // what roles this profile targets; used later to auto-pick a profile for a JD
+  summary     String       @default("") // base summary; AI rewrites per JD
+  isDefault   Boolean      @default(false)
+  orderIndex  Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  experiences Experience[]
+  projects    Project[]
+  skills      Skill[]
+  educations  Education[]
+  jobs        Job[]
+  tailorings  Tailoring[]
 }
 
 model Experience {
-  id          Int      @id @default(autoincrement())
-  company     String
-  title       String
-  location    String?
-  startDate   String   // free-form e.g. "May 2025"
-  endDate     String?  // null = present
-  bullets     String   // JSON array of { text: string, tags: string[] }
-  orderIndex  Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              Int           @id @default(autoincrement())
+  resumeProfileId Int
+  resumeProfile   ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+  company         String
+  title           String
+  location        String?
+  startDate       String // free-form e.g. "May 2025"
+  endDate         String? // null = present
+  bullets         String // JSON array of { text: string, tags: string[] }
+  orderIndex      Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([resumeProfileId])
 }
 
 model Project {
-  id          Int      @id @default(autoincrement())
-  name        String
-  context     String?  // affiliation / stack one-liner shown after the project name
-  startDate   String?
-  endDate     String?
-  bullets     String   // JSON array of { text: string, tags: string[] }
-  tags        String   // JSON array of tags
-  isPersonal  Boolean  @default(false)
-  url         String?
-  orderIndex  Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              Int           @id @default(autoincrement())
+  resumeProfileId Int
+  resumeProfile   ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+  name            String
+  context         String? // affiliation / stack one-liner shown after the project name
+  startDate       String?
+  endDate         String?
+  bullets         String // JSON array of { text: string, tags: string[] }
+  tags            String // JSON array of tags
+  isPersonal      Boolean       @default(false)
+  url             String?
+  orderIndex      Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([resumeProfileId])
 }
 
 model Skill {
-  id          Int      @id @default(autoincrement())
-  category    String   // "iOS", "Backend & Cloud", "AI/ML", etc.
-  items       String   // JSON array of strings
-  priority    Int      @default(0) // higher = shows higher
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              Int           @id @default(autoincrement())
+  resumeProfileId Int
+  resumeProfile   ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+  category        String // "iOS", "Backend & Cloud", "AI/ML", etc.
+  items           String // JSON array of strings
+  priority        Int           @default(0) // higher = shows higher
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([resumeProfileId])
 }
 
 model Education {
-  id          Int      @id @default(autoincrement())
-  institution String
-  location    String?
-  degree      String
-  startDate   String
-  endDate     String?
-  coursework  String?  // JSON array of strings
-  orderIndex  Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              Int           @id @default(autoincrement())
+  resumeProfileId Int
+  resumeProfile   ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+  institution     String
+  location        String?
+  degree          String
+  startDate       String
+  endDate         String?
+  coursework      String? // JSON array of strings
+  orderIndex      Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([resumeProfileId])
 }
 
 // -------- Companies + Jobs --------
 
 model Company {
-  id            Int      @id @default(autoincrement())
-  name          String   @unique
-  atsProvider   String   // "greenhouse" | "ashby" | "lever" | "workday" | "other"
-  atsSlug       String   // e.g. "stripe" for boards-api.greenhouse.io/v1/boards/stripe/jobs
-  sponsorsH1b   String   @default("unknown") // "yes" | "no" | "unknown"
+  id            Int       @id @default(autoincrement())
+  name          String    @unique
+  atsProvider   String // "greenhouse" | "ashby" | "lever" | "workday" | "other"
+  atsSlug       String // e.g. "stripe" for boards-api.greenhouse.io/v1/boards/stripe/jobs
+  sponsorsH1b   String    @default("unknown") // "yes" | "no" | "unknown"
   url           String?
   notes         String?
-  enabled       Boolean  @default(true)
+  enabled       Boolean   @default(true)
   lastFetchedAt DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   jobs          Job[]
 }
 
 model Job {
-  id            Int      @id @default(autoincrement())
-  companyId     Int
-  company       Company  @relation(fields: [companyId], references: [id])
-  externalId    String   // ATS-side job id, for dedup
-  title         String
-  location      String?
-  remote        Boolean  @default(false)
-  url           String
-  jdText        String   // full JD as markdown/plaintext
-  archetype     String?  // "ios" | "backend" | "fullstack" | "ai" | "other"
-  score         Float?
-  scoreReason   String?
-  sponsorsH1b   String?  // inferred from JD: "yes" | "no" | "unknown"
-  status        String   @default("new") // new | scored | tailored | applied | declined | interview
-  source        String   @default("manual") // "manual" (created in the Threads UI) | "ats" (fetched by the ATS pipeline)
-  fetchedAt     DateTime @default(now())
-  scoredAt      DateTime?
-  tailoredAt    DateTime?
-  appliedAt     DateTime?
-  notes         String?
-  tailoring     Tailoring?
-  application   Application?
-  messages      Message[]
+  id              Int            @id @default(autoincrement())
+  companyId       Int
+  company         Company        @relation(fields: [companyId], references: [id])
+  externalId      String // ATS-side job id, for dedup
+  title           String
+  location        String?
+  remote          Boolean        @default(false)
+  url             String
+  jdText          String // full JD as markdown/plaintext
+  archetype       String? // "ios" | "backend" | "fullstack" | "ai" | "other"
+  score           Float?
+  scoreReason     String?
+  sponsorsH1b     String? // inferred from JD: "yes" | "no" | "unknown"
+  status          String         @default("new") // new | scored | tailored | applied | declined | interview
+  source          String         @default("manual") // "manual" (created in the Threads UI) | "ats" (fetched by the ATS pipeline)
+  fetchedAt       DateTime       @default(now())
+  scoredAt        DateTime?
+  tailoredAt      DateTime?
+  appliedAt       DateTime?
+  notes           String?
+  // Which resume profile to tailor from. Null = use the default profile.
+  resumeProfileId Int?
+  resumeProfile   ResumeProfile? @relation(fields: [resumeProfileId], references: [id], onDelete: SetNull)
+  tailoring       Tailoring?
+  application     Application?
+  messages        Message[]
 
   @@unique([companyId, externalId])
 }
@@ -134,7 +174,7 @@ model Message {
   id        Int      @id @default(autoincrement())
   threadId  Int
   thread    Job      @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  role      String   // "user" | "assistant"
+  role      String // "user" | "assistant"
   content   String
   createdAt DateTime @default(now())
 
@@ -142,20 +182,23 @@ model Message {
 }
 
 model Tailoring {
-  id                 Int      @id @default(autoincrement())
-  jobId              Int      @unique
-  job                Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  id                 Int            @id @default(autoincrement())
+  jobId              Int            @unique
+  job                Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
   texPath            String
   pdfPath            String?
-  jdSummary          String   // 3-5 bullet summary of the JD
-  summaryRewritten   String   // the new \section{Summary} content
-  projectIdsSelected String   // JSON array of Project.id used
-  skillsReordered    String   // JSON array of Skill.id in new order
-  experienceEdits    String   // JSON: { experienceId: number, reorderedBullets: number[], rewrittenBullets: { idx, original, rewritten, reason }[] }
-  rationaleMd        String   // markdown: what AI changed and why, shown in the dashboard
+  jdSummary          String // 3-5 bullet summary of the JD
+  summaryRewritten   String // the new \section{Summary} content
+  projectIdsSelected String // JSON array of Project.id used
+  skillsReordered    String // JSON array of Skill.id in new order
+  experienceEdits    String // JSON: { experienceId: number, reorderedBullets: number[], rewrittenBullets: { idx, original, rewritten, reason }[] }
+  rationaleMd        String // markdown: what AI changed and why, shown in the dashboard
   keywordCoverage    Float?
   modelUsed          String?
-  createdAt          DateTime @default(now())
+  // The resume profile this tailoring was generated from.
+  resumeProfileId    Int?
+  resumeProfile      ResumeProfile? @relation(fields: [resumeProfileId], references: [id], onDelete: SetNull)
+  createdAt          DateTime       @default(now())
 }
 
 model Application {

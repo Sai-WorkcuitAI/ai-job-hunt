@@ -2,6 +2,12 @@
 // from data/profile.example.json. The private file is gitignored — your
 // real profile lives there. Run `npm run profile:export` to refresh it
 // from whatever you've edited in the dashboard.
+//
+// File format: contact details live under `profile`; the resume content lives
+// in `resumeProfiles[]`, one entry per profile (e.g. Full Stack, Applied AI),
+// each with its own summary, education, experience, projects and skills.
+// Older single-profile files (top-level education/experience/projects/skills
+// and profile.summaryBase) are still accepted and load as one "Master" profile.
 
 import "dotenv/config";
 import { promises as fs } from "node:fs";
@@ -14,7 +20,26 @@ const dataDir = path.resolve(__dirname, "..", "data");
 
 type Bullet = { text: string; tags?: string[] };
 
+type ProfileContent = {
+  education: ProfileFileLegacy["education"];
+  experience: ProfileFileLegacy["experience"];
+  projects: ProfileFileLegacy["projects"];
+  skills: ProfileFileLegacy["skills"];
+};
+
+type ResumeProfileEntry = ProfileContent & {
+  name: string;
+  description?: string | null;
+  summary: string;
+  isDefault?: boolean;
+};
+
 type ProfileFile = {
+  profile: ProfileFileLegacy["profile"];
+  resumeProfiles?: ResumeProfileEntry[];
+} & Partial<ProfileContent>;
+
+type ProfileFileLegacy = {
   profile: {
     fullName: string;
     phone?: string | null;
@@ -26,7 +51,7 @@ type ProfileFile = {
     portfolioUrl?: string | null;
     githubUrl?: string | null;
     websiteUrl?: string | null;
-    summaryBase: string;
+    summaryBase?: string;
     visaStatus?: string | null;
     targetArchetypes?: string[];
   };
@@ -75,7 +100,7 @@ async function loadProfileFile(): Promise<{ data: ProfileFile; source: string }>
     try {
       const raw = await fs.readFile(candidate, "utf-8");
       const data = JSON.parse(raw) as ProfileFile;
-      if (data && data.profile && Array.isArray(data.experience)) {
+      if (data && data.profile && (Array.isArray(data.resumeProfiles) || Array.isArray(data.experience))) {
         return { data, source: path.relative(path.resolve(__dirname, ".."), candidate) };
       }
     } catch {
@@ -87,44 +112,42 @@ async function loadProfileFile(): Promise<{ data: ProfileFile; source: string }>
   );
 }
 
-async function main() {
-  const { data, source } = await loadProfileFile();
-  console.log(`Seeding from ${source}`);
+// Normalise either file format into a list of resume profiles.
+function resumeProfilesFrom(data: ProfileFile): ResumeProfileEntry[] {
+  if (Array.isArray(data.resumeProfiles) && data.resumeProfiles.length > 0) {
+    return data.resumeProfiles;
+  }
+  return [
+    {
+      name: "Master",
+      description: "Everything — the original single profile.",
+      summary: data.profile.summaryBase || "",
+      isDefault: true,
+      education: data.education || [],
+      experience: data.experience || [],
+      projects: data.projects || [],
+      skills: data.skills || [],
+    },
+  ];
+}
 
-  // Reset profile-side tables only. NEVER touch Job/Tailoring/Application
-  // here — those are accumulated state from the user's workflow and would
-  // be catastrophic to wipe on a re-seed. The profile entities have no
-  // foreign-key relationships to Job, so it's safe to clear them.
-  await prisma.skill.deleteMany();
-  await prisma.education.deleteMany();
-  await prisma.project.deleteMany();
-  await prisma.experience.deleteMany();
-  await prisma.profile.deleteMany();
-
-  await prisma.profile.create({
+async function seedResumeProfile(entry: ResumeProfileEntry, orderIndex: number, isDefault: boolean) {
+  const rp = await prisma.resumeProfile.create({
     data: {
-      fullName: data.profile.fullName,
-      phone: data.profile.phone ?? null,
-      email: data.profile.email,
-      city: data.profile.city ?? null,
-      state: data.profile.state ?? null,
-      country: data.profile.country ?? null,
-      linkedinUrl: data.profile.linkedinUrl ?? null,
-      portfolioUrl: data.profile.portfolioUrl ?? null,
-      githubUrl: data.profile.githubUrl ?? null,
-      websiteUrl: data.profile.websiteUrl ?? null,
-      summaryBase: data.profile.summaryBase,
-      visaStatus: data.profile.visaStatus ?? null,
-      targetArchetypes: data.profile.targetArchetypes
-        ? JSON.stringify(data.profile.targetArchetypes)
-        : null,
+      name: entry.name,
+      description: entry.description ?? null,
+      summary: entry.summary || "",
+      isDefault,
+      orderIndex,
     },
   });
+  const resumeProfileId = rp.id;
 
-  for (let i = 0; i < data.education.length; i++) {
-    const e = data.education[i];
+  for (let i = 0; i < (entry.education || []).length; i++) {
+    const e = entry.education[i];
     await prisma.education.create({
       data: {
+        resumeProfileId,
         institution: e.institution,
         location: e.location ?? null,
         degree: e.degree,
@@ -136,10 +159,11 @@ async function main() {
     });
   }
 
-  for (let i = 0; i < data.experience.length; i++) {
-    const x = data.experience[i];
+  for (let i = 0; i < (entry.experience || []).length; i++) {
+    const x = entry.experience[i];
     await prisma.experience.create({
       data: {
+        resumeProfileId,
         company: x.company,
         title: x.title,
         location: x.location ?? null,
@@ -151,10 +175,11 @@ async function main() {
     });
   }
 
-  for (let i = 0; i < data.projects.length; i++) {
-    const p = data.projects[i];
+  for (let i = 0; i < (entry.projects || []).length; i++) {
+    const p = entry.projects[i];
     await prisma.project.create({
       data: {
+        resumeProfileId,
         name: p.name,
         context: p.context ?? null,
         startDate: p.startDate ?? null,
@@ -168,18 +193,68 @@ async function main() {
     });
   }
 
-  for (const s of data.skills) {
+  for (const sk of entry.skills || []) {
     await prisma.skill.create({
       data: {
-        category: s.category,
-        priority: typeof s.priority === "number" ? s.priority : 50,
-        items: JSON.stringify(s.items || []),
+        resumeProfileId,
+        category: sk.category,
+        priority: typeof sk.priority === "number" ? sk.priority : 50,
+        items: JSON.stringify(sk.items || []),
       },
     });
+  }
+}
+
+async function main() {
+  const { data, source } = await loadProfileFile();
+  console.log(`Seeding from ${source}`);
+
+  // Reset profile-side tables only. NEVER touch Job/Tailoring/Application
+  // here — those are accumulated state from the user's workflow and would
+  // be catastrophic to wipe on a re-seed. Deleting resume profiles only
+  // clears the optional Job/Tailoring → ResumeProfile link (SET NULL), so
+  // re-seeded threads fall back to the default profile.
+  await prisma.skill.deleteMany();
+  await prisma.education.deleteMany();
+  await prisma.project.deleteMany();
+  await prisma.experience.deleteMany();
+  await prisma.resumeProfile.deleteMany();
+  await prisma.profile.deleteMany();
+
+  const resumeProfiles = resumeProfilesFrom(data);
+
+  await prisma.profile.create({
+    data: {
+      fullName: data.profile.fullName,
+      phone: data.profile.phone ?? null,
+      email: data.profile.email,
+      city: data.profile.city ?? null,
+      state: data.profile.state ?? null,
+      country: data.profile.country ?? null,
+      linkedinUrl: data.profile.linkedinUrl ?? null,
+      portfolioUrl: data.profile.portfolioUrl ?? null,
+      githubUrl: data.profile.githubUrl ?? null,
+      websiteUrl: data.profile.websiteUrl ?? null,
+      summaryBase: data.profile.summaryBase ?? resumeProfiles[0]?.summary ?? "",
+      visaStatus: data.profile.visaStatus ?? null,
+      targetArchetypes: data.profile.targetArchetypes
+        ? JSON.stringify(data.profile.targetArchetypes)
+        : null,
+    },
+  });
+
+  // Exactly one default: the first flagged one, else the first entry.
+  const defaultIdx = Math.max(
+    0,
+    resumeProfiles.findIndex((r) => r.isDefault),
+  );
+  for (let i = 0; i < resumeProfiles.length; i++) {
+    await seedResumeProfile(resumeProfiles[i], i, i === defaultIdx);
   }
 
   const counts = {
     profile: await prisma.profile.count(),
+    resumeProfiles: await prisma.resumeProfile.count(),
     experience: await prisma.experience.count(),
     project: await prisma.project.count(),
     skill: await prisma.skill.count(),

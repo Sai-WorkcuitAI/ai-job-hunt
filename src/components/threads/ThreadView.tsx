@@ -23,6 +23,11 @@ type Props = {
   keywordCoverage: number | null;
   messages: Msg[];
   initialTailoringLog: string | null;
+  // Resume profiles: all of them (for the picker), the one this thread will
+  // tailor from next, and the one the current PDF was built from.
+  resumeProfiles: { id: number; name: string; isDefault: boolean }[];
+  selectedProfileId: number | null;
+  builtFromProfileName: string | null;
 };
 
 type Tab = "resume" | "chat" | "jd";
@@ -48,6 +53,9 @@ export function ThreadView(props: Props) {
   const [genError, setGenError] = useState<string | null>(null);
   const [pdfVersion, setPdfVersion] = useState(0);
   const logRef = useRef<string | null>(props.initialTailoringLog);
+  const [profileId, setProfileId] = useState<string>(
+    props.selectedProfileId ? String(props.selectedProfileId) : "",
+  );
 
   // Chat
   const [messages, setMessages] = useState<Msg[]>(props.messages);
@@ -137,7 +145,11 @@ export function ThreadView(props: Props) {
 
   async function regenerate() {
     setGenError(null);
-    const res = await fetch(`/api/threads/${props.jobId}/regenerate`, { method: "POST" });
+    const res = await fetch(`/api/threads/${props.jobId}/regenerate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resumeProfileId: profileId ? Number(profileId) : null }),
+    });
     const data = await res.json();
     if (res.ok && data.logName) {
       logRef.current = data.logName;
@@ -213,6 +225,21 @@ export function ThreadView(props: Props) {
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-zinc-200 bg-zinc-50">
         <span className="text-sm font-medium">Tailored resume</span>
         <div className="flex items-center gap-3 text-xs">
+          {props.resumeProfiles.length > 1 && (
+            <select
+              value={profileId}
+              onChange={(e) => setProfileId(e.target.value)}
+              disabled={generating}
+              title="Resume profile to tailor from — click Regenerate to apply"
+              className="max-w-[11rem] px-1.5 py-1 rounded border border-zinc-300 bg-white text-xs text-zinc-700"
+            >
+              {props.resumeProfiles.map((p) => (
+                <option key={p.id} value={String(p.id)}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
           {props.hasPdf && !generating && (
             <a href={pdfSrc} target="_blank" rel="noreferrer" className="text-accent hover:underline">
               Open / download ↗
@@ -252,8 +279,14 @@ export function ThreadView(props: Props) {
             className="w-full h-[60vh] lg:h-[78vh] bg-zinc-100"
             title="Tailored resume"
           />
-          {(props.summaryRewritten || props.rationaleMd) && (
+          {(props.summaryRewritten || props.rationaleMd || props.builtFromProfileName) && (
             <div className="p-4 border-t border-zinc-200 space-y-4">
+              {props.builtFromProfileName && (
+                <p className="text-xs text-zinc-500">
+                  Built from the <strong className="text-zinc-700">{props.builtFromProfileName}</strong>{" "}
+                  profile
+                </p>
+              )}
               {props.summaryRewritten && (
                 <div>
                   <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1">

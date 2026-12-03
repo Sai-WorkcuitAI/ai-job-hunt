@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { resolveResumeProfileId } from "@/lib/profile";
 
 export async function POST(req: Request) {
   const body = (await req.json()) as {
@@ -14,9 +15,19 @@ export async function POST(req: Request) {
   if (!body.institution?.trim() || !body.degree?.trim() || !body.startDate?.trim()) {
     return NextResponse.json({ error: "institution, degree, startDate required" }, { status: 400 });
   }
-  const maxOrder = await prisma.education.aggregate({ _max: { orderIndex: true } });
+  const resumeProfileId = await resolveResumeProfileId(
+    (body as { resumeProfileId?: unknown }).resumeProfileId,
+  );
+  if (!resumeProfileId) {
+    return NextResponse.json({ error: "resume profile not found" }, { status: 400 });
+  }
+  const maxOrder = await prisma.education.aggregate({
+    where: { resumeProfileId },
+    _max: { orderIndex: true },
+  });
   const edu = await prisma.education.create({
     data: {
+      resumeProfileId,
       institution: body.institution.trim(),
       location: body.location?.trim() || null,
       degree: body.degree.trim(),

@@ -43,7 +43,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     data: { threadId: jobId, role: "user", content },
   });
 
-  const profile = await loadProfile();
+  // Answer from the profile the resume was built from (else the thread's pick).
+  const profile = await loadProfile(job.tailoring?.resumeProfileId ?? job.resumeProfileId);
   const chatInstructions =
     (await getSettingValue(prisma, SETTING_KEYS.chatPrompt)) ?? undefined;
   const prompt = buildChatPrompt({
