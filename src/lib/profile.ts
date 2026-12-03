@@ -13,7 +13,7 @@
 
 import "dotenv/config";
 import { PrismaClient } from "@/generated/prisma/client";
-import { matchResumeProfile, type JobSkillRequirements } from "./profile-match.js";
+import { matchResumeProfile, type JobSkillRequirements } from "./profile-match";
 import type {
   Bullet,
   ContactLink,
