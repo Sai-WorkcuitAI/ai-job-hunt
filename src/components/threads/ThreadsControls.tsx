@@ -19,6 +19,7 @@ export function ThreadsControls() {
       const next = new URLSearchParams(Array.from(params.entries()));
       if (q.trim()) next.set("q", q.trim());
       else next.delete("q");
+      next.delete("page"); // a new search starts from page 1
       router.push(`/threads?${next.toString()}`);
     }, 250);
     return () => clearTimeout(t);

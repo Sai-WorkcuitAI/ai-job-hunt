@@ -4,6 +4,8 @@ import { ThreadsControls } from "@/components/threads/ThreadsControls";
 import { ThreadsSummary } from "@/components/threads/ThreadsSummary";
 import { statusPillClasses } from "@/lib/thread-status";
 
+const PAGE_SIZE = 25;
+
 type SP = Promise<{ [k: string]: string | string[] | undefined }>;
 
 function fmtDate(d: Date): string {
@@ -28,6 +30,7 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
   const status = ((sp.status as string) || "").trim();
   const applied = ((sp.applied as string) || "").trim() === "1";
   const range = ((sp.range as string) || "").trim();
+  const requestedPage = Math.max(1, parseInt((sp.page as string) || "1", 10) || 1);
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -76,6 +79,11 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
     byStatus,
   };
 
+  // Only load one page of rows; rendering hundreds of rows made the page slow.
+  const matching = await prisma.job.count({ where });
+  const totalPages = Math.max(1, Math.ceil(matching / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+
   const jobs = await prisma.job.findMany({
     where,
     include: {
@@ -84,14 +92,13 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
       tailoring: { select: { pdfPath: true } },
       messages: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
-    // Newest first BEFORE the limit. Without an orderBy, SQLite returns the
-    // oldest rows by id, so once there were more than 500 threads the newest
-    // ones (e.g. today's applications) were silently cut off the list.
+    // Newest first, ordered in the database so paging is stable. Without an
+    // orderBy, SQLite returns the oldest rows by id.
     orderBy: [{ fetchedAt: "desc" }, { id: "desc" }],
-    take: 500,
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
 
-  // Sort by latest activity (last message, else creation), most recent first.
   const threads = jobs
     .map((j) => ({
       id: j.id,
@@ -101,8 +108,20 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
       hasPdf: !!j.tailoring?.pdfPath,
       createdAt: j.fetchedAt,
       lastActivity: j.messages[0]?.createdAt ?? j.fetchedAt,
-    }))
-    .sort((a, b) => b.lastActivity.getTime() - a.lastActivity.getTime());
+    }));
+
+  // Links for the pager keep the current filters and only change the page.
+  const pageHref = (n: number) => {
+    const next = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) {
+      if (k !== "page" && typeof v === "string" && v) next.set(k, v);
+    }
+    if (n > 1) next.set("page", String(n));
+    const qs = next.toString();
+    return qs ? `/threads?${qs}` : "/threads";
+  };
+  const firstShown = matching === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastShown = Math.min(page * PAGE_SIZE, matching);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 space-y-5">
@@ -206,6 +225,33 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
               </tbody>
             </table>
           </div>
+
+          <nav className="flex items-center justify-between gap-3 text-sm text-zinc-600">
+            <span>
+              {firstShown}–{lastShown} of {matching}
+            </span>
+            <div className="flex items-center gap-2">
+              {page > 1 ? (
+                <Link
+                  href={pageHref(page - 1)}
+                  className="flex items-center min-h-[44px] px-4 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50"
+                >
+                  ← Newer
+                </Link>
+              ) : null}
+              <span className="px-2">
+                Page {page} of {totalPages}
+              </span>
+              {page < totalPages ? (
+                <Link
+                  href={pageHref(page + 1)}
+                  className="flex items-center min-h-[44px] px-4 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50"
+                >
+                  Older →
+                </Link>
+              ) : null}
+            </div>
+          </nav>
         </>
       )}
     </div>
