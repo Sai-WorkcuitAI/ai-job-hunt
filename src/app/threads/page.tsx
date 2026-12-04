@@ -6,6 +6,8 @@ import { statusPillClasses } from "@/lib/thread-status";
 
 type SP = Promise<{ [k: string]: string | string[] | undefined }>;
 
+const PAGE_SIZE = 25;
+
 function fmtDate(d: Date): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
@@ -28,6 +30,8 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
   const status = ((sp.status as string) || "").trim();
   const applied = ((sp.applied as string) || "").trim() === "1";
   const range = ((sp.range as string) || "").trim();
+  const pageParam = Number(sp.page);
+  const requestedPage = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -52,23 +56,23 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
   }
 
   // Unfiltered counts for the summary cards + chips (always show totals).
-  const allApps = await prisma.job.findMany({
-    where: { source: "manual" },
-    select: { application: { select: { status: true, appliedAt: true } } },
-  });
+  // Counted in the database instead of loading every thread into memory.
+  const manual = { job: { source: "manual" } };
+  const [total, withApp, statusGroups, todayTotal] = await Promise.all([
+    prisma.job.count({ where: { source: "manual" } }),
+    prisma.application.count({ where: manual }),
+    prisma.application.groupBy({ by: ["status"], where: manual, _count: { _all: true } }),
+    prisma.application.count({
+      where: { ...manual, status: { not: "Saved" }, appliedAt: { gte: startOfToday } },
+    }),
+  ]);
   const byStatus: Record<string, number> = {};
-  let appliedTotal = 0;
-  let todayTotal = 0;
-  for (const j of allApps) {
-    const st = j.application?.status || "Saved";
-    byStatus[st] = (byStatus[st] ?? 0) + 1;
-    if (st !== "Saved") {
-      appliedTotal++;
-      if (j.application?.appliedAt && j.application.appliedAt >= startOfToday) todayTotal++;
-    }
-  }
+  for (const g of statusGroups) byStatus[g.status] = g._count._all;
+  // Threads with no Application row count as Saved.
+  if (total > withApp) byStatus["Saved"] = (byStatus["Saved"] ?? 0) + (total - withApp);
+  const appliedTotal = total - (byStatus["Saved"] ?? 0);
   const counts = {
-    total: allApps.length,
+    total,
     today: todayTotal,
     applied: appliedTotal,
     interviewing: byStatus["Interviewing"] ?? 0,
@@ -76,6 +80,10 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
     byStatus,
   };
 
+  // One page of threads, newest first (by created date) in the database.
+  const matching = await prisma.job.count({ where });
+  const pageCount = Math.max(1, Math.ceil(matching / PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
   const jobs = await prisma.job.findMany({
     where,
     include: {
@@ -84,25 +92,33 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
       tailoring: { select: { pdfPath: true } },
       messages: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
-    // Newest first BEFORE the limit. Without an orderBy, SQLite returns the
-    // oldest rows by id, so once there were more than 500 threads the newest
-    // ones (e.g. today's applications) were silently cut off the list.
     orderBy: [{ fetchedAt: "desc" }, { id: "desc" }],
-    take: 500,
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
 
-  // Sort by latest activity (last message, else creation), most recent first.
-  const threads = jobs
-    .map((j) => ({
-      id: j.id,
-      company: j.company.name,
-      role: j.title,
-      status: j.application?.status || "Saved",
-      hasPdf: !!j.tailoring?.pdfPath,
-      createdAt: j.fetchedAt,
-      lastActivity: j.messages[0]?.createdAt ?? j.fetchedAt,
-    }))
-    .sort((a, b) => b.lastActivity.getTime() - a.lastActivity.getTime());
+  const threads = jobs.map((j) => ({
+    id: j.id,
+    company: j.company.name,
+    role: j.title,
+    status: j.application?.status || "Saved",
+    hasPdf: !!j.tailoring?.pdfPath,
+    createdAt: j.fetchedAt,
+    lastActivity: j.messages[0]?.createdAt ?? j.fetchedAt,
+  }));
+
+  // Links for the pager keep every current filter and only change ?page.
+  const pageHref = (n: number) => {
+    const next = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) {
+      if (k !== "page" && typeof v === "string" && v) next.set(k, v);
+    }
+    if (n > 1) next.set("page", String(n));
+    const qs = next.toString();
+    return qs ? `/threads?${qs}` : "/threads";
+  };
+  const firstShown = matching === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastShown = Math.min(page * PAGE_SIZE, matching);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 space-y-5">
@@ -206,8 +222,59 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
               </tbody>
             </table>
           </div>
+
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            firstShown={firstShown}
+            lastShown={lastShown}
+            matching={matching}
+            prevHref={page > 1 ? pageHref(page - 1) : null}
+            nextHref={page < pageCount ? pageHref(page + 1) : null}
+          />
         </>
       )}
     </div>
+  );
+}
+
+function Pager(props: {
+  page: number;
+  pageCount: number;
+  firstShown: number;
+  lastShown: number;
+  matching: number;
+  prevHref: string | null;
+  nextHref: string | null;
+}) {
+  const btn =
+    "flex items-center min-h-[44px] px-4 rounded-lg border text-sm font-medium";
+  const on = `${btn} border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50`;
+  const off = `${btn} border-zinc-200 bg-zinc-50 text-zinc-300 cursor-not-allowed`;
+  return (
+    <nav className="flex items-center justify-between gap-3" aria-label="Pagination">
+      <span className="text-sm text-zinc-500">
+        {props.firstShown}–{props.lastShown} of {props.matching}
+      </span>
+      <div className="flex items-center gap-2">
+        {props.prevHref ? (
+          <Link href={props.prevHref} className={on}>
+            ← Newer
+          </Link>
+        ) : (
+          <span className={off}>← Newer</span>
+        )}
+        <span className="text-sm text-zinc-500 px-1">
+          Page {props.page} of {props.pageCount}
+        </span>
+        {props.nextHref ? (
+          <Link href={props.nextHref} className={on}>
+            Older →
+          </Link>
+        ) : (
+          <span className={off}>Older →</span>
+        )}
+      </div>
+    </nav>
   );
 }
