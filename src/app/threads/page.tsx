@@ -84,6 +84,10 @@ export default async function ThreadsPage({ searchParams }: { searchParams: SP }
       tailoring: { select: { pdfPath: true } },
       messages: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
+    // Newest first BEFORE the limit. Without an orderBy, SQLite returns the
+    // oldest rows by id, so once there were more than 500 threads the newest
+    // ones (e.g. today's applications) were silently cut off the list.
+    orderBy: [{ fetchedAt: "desc" }, { id: "desc" }],
     take: 500,
   });
 
