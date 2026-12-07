@@ -7,7 +7,8 @@ import { parseFlags } from "@/lib/feed/flags";
 import { FEED_SITE_NAMES } from "@/lib/feed/sites";
 import { relativeTime } from "@/lib/feed/time";
 import type { FeedSiteId } from "@/lib/feed/types";
-import { FeedActions } from "@/components/feed/FeedActions";
+import { FeedTailorPanel } from "@/components/feed/FeedTailorPanel";
+import { profileScoresForJob } from "@/lib/match-score-server";
 import { FlagBadges } from "@/components/feed/FlagBadges";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function FeedJobPage({ params }: { params: Promise<{ id: st
   if (!Number.isInteger(id)) notFound();
   const j = await prisma.feedJob.findUnique({ where: { id } });
   if (!j) notFound();
+  const { scores, autoPickId } = await profileScoresForJob(j.title, j.jdText);
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-5 space-y-4">
@@ -36,7 +38,7 @@ export default async function FeedJobPage({ params }: { params: Promise<{ id: st
           </a>
           <FlagBadges flags={parseFlags(j.flags)} />
         </div>
-        <FeedActions id={j.id} status={j.status} jobId={j.jobId} />
+        <FeedTailorPanel id={j.id} status={j.status} jobId={j.jobId} scores={scores} autoPickId={autoPickId} />
       </div>
       <div className="rounded-xl border border-zinc-200 bg-white p-5">
         <div className="whitespace-pre-wrap text-sm leading-6 text-zinc-800">{j.jdText}</div>
