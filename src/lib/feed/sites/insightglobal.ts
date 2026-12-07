@@ -1,9 +1,8 @@
 // Insight Global. Their job search app calls a public JSON API that can sort
 // by posted date, and a second endpoint returns the full description.
 
-import { htmlToText } from "../../ats/types";
 import { isContractType } from "../filter";
-import { parseDate } from "../jsonld";
+import { cleanHtml, parseDate } from "../jsonld";
 import type { FeedListing, FeedSite } from "../types";
 
 const BASE = "https://insightglobal.com";
@@ -65,7 +64,7 @@ export const insightglobal: FeedSite = {
       company: "Insight Global",
       location: loc || (j.workRemote ? "Remote" : null),
       remote: !!j.workRemote,
-      jdText: htmlToText(d.description ?? ""),
+      jdText: cleanHtml(d.description ?? ""),
       employmentType: j.jobType ?? null,
       payText: igPay(j.payRate),
       postedAt: l.postedAt ?? null,

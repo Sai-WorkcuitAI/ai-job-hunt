@@ -8,6 +8,21 @@ import type { FeedJobDraft } from "./types";
 
 type Json = Record<string, unknown>;
 
+const NAMED: Record<string, string> = {
+  bull: "•", middot: "·", mdash: "—", ndash: "–", hellip: "…", rsquo: "'", lsquo: "'",
+  rdquo: '"', ldquo: '"', trade: "™", reg: "®", copy: "©", amp: "&", nbsp: " ", quot: '"',
+  apos: "'", lt: "<", gt: ">",
+};
+
+// htmlToText, plus the entities it leaves behind. Some sites double-encode
+// (Insight Global sends "&amp;bull;"), so a second decode pass is needed.
+export function cleanHtml(html: string): string {
+  return htmlToText(html)
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+);/gi, (m, n) => NAMED[n.toLowerCase()] ?? m);
+}
+
 function asArray<T>(v: T | T[] | undefined | null): T[] {
   if (v === undefined || v === null) return [];
   return Array.isArray(v) ? v : [v];
@@ -61,7 +76,9 @@ const UNIT: Record<string, string> = { HOUR: "/hr", DAY: "/day", WEEK: "/wk", MO
 export function payFromBaseSalary(bs: unknown): string | null {
   if (!bs || typeof bs !== "object") return null;
   const v = (bs as Json).value;
-  if (typeof v === "string") return v.trim() || null; // e.g. "Depends on Experience"
+  // Free text like "Depends on Experience" or "Compensation information
+  // provided in the description" isn't a pay figure.
+  if (typeof v === "string") return /\d/.test(v) && v.trim().length <= 40 ? v.trim() : null;
   if (typeof v === "number") return fmtMoney(v);
   if (!v || typeof v !== "object") return null;
   const q = v as Json;
@@ -95,7 +112,7 @@ export function draftFromJobPosting(
   jp: Json,
   fallback: { externalId: string; url: string },
 ): FeedJobDraft {
-  const description = htmlToText(String(jp.description ?? ""));
+  const description = cleanHtml(String(jp.description ?? ""));
   const location = locationFromJobPosting(jp);
   const remote =
     String(jp.jobLocationType ?? "").toUpperCase() === "TELECOMMUTE" ||
@@ -104,7 +121,7 @@ export function draftFromJobPosting(
   return {
     externalId: fallback.externalId,
     url: fallback.url,
-    title: htmlToText(String(jp.title ?? "")).replace(/\s+/g, " ").trim() || "Untitled role",
+    title: cleanHtml(String(jp.title ?? "")).replace(/\s+/g, " ").trim() || "Untitled role",
     company: str(org.name),
     location: location ?? (remote ? "Remote" : null),
     remote,

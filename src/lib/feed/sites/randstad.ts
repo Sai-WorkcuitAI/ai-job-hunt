@@ -5,6 +5,7 @@
 
 import { draftFromJobPosting, findJobPosting } from "../jsonld";
 import { slugToTitle } from "../filter";
+import { HttpError } from "../http";
 import type { FeedListing, FeedSite } from "../types";
 
 const BASE = "https://www.randstadusa.com";
@@ -33,7 +34,15 @@ export const randstad: FeedSite = {
       for (const t of TYPES) {
         for (let p = 1; p <= PAGES; p++) {
           const url = `${BASE}/jobs/q-${slug}/${t}/${p > 1 ? `page-${p}/` : ""}`;
-          const found = parseRandstadSearch(await ctx.getText(url));
+          let html: string;
+          try {
+            html = await ctx.getText(url);
+          } catch (e) {
+            // Randstad answers 404/410 for a search with no results.
+            if (e instanceof HttpError && (e.status === 404 || e.status === 410)) break;
+            throw e;
+          }
+          const found = parseRandstadSearch(html);
           out.push(...found);
           if (found.length < 20) break;
         }

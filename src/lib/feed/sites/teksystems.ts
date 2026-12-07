@@ -2,9 +2,8 @@
 // ddoKey "refineSearch" and gets JSON back; each job page carries a
 // schema.org JobPosting (and Phenom's own phApp.ddo blob as a fallback).
 
-import { htmlToText } from "../../ats/types";
 import { isContractType } from "../filter";
-import { draftFromJobPosting, findJobPosting, parseDate } from "../jsonld";
+import { cleanHtml, draftFromJobPosting, findJobPosting, parseDate } from "../jsonld";
 import type { FeedListing, FeedSite } from "../types";
 
 const BASE = "https://careers.teksystems.com";
@@ -124,7 +123,7 @@ export const teksystems: FeedSite = {
       company: "TEKsystems",
       location: j.cityState ?? j.location ?? null,
       remote: /remote/i.test(String(job.remoteOnsite ?? "")),
-      jdText: htmlToText(String(job.description)),
+      jdText: cleanHtml(String(job.description)),
       employmentType: j.type ?? null,
       payText: null,
       postedAt: l.postedAt ?? null,
