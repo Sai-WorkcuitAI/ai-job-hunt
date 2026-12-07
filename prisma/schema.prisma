@@ -164,6 +164,8 @@ model Job {
   tailoring       Tailoring?
   application     Application?
   messages        Message[]
+  // Set when this thread was created from a Feed posting (Tailor button).
+  feedJob         FeedJob?
 
   @@unique([companyId, externalId])
 }
@@ -220,4 +222,47 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// -------- Contract job feed --------
+// Postings pulled every hour from staffing sites (Dice, Insight Global,
+// TEKsystems, Randstad, Motion Recruitment) by scripts/fetch-feed.ts. Kept
+// apart from Job so the Threads page and the ATS pipeline never see them until
+// the user presses Tailor, which creates a normal manual Job + Application.
+model FeedJob {
+  id             Int       @id @default(autoincrement())
+  site           String // "dice" | "insightglobal" | "teksystems" | "randstad" | "motion"
+  externalId     String // the site's own job id, for dedup
+  title          String
+  company        String? // hiring organization on the posting (vendor or client)
+  location       String?
+  remote         Boolean   @default(false)
+  url            String
+  jdText         String
+  employmentType String? // as the site states it, e.g. "Contract", "CONTRACTOR"
+  payText        String? // e.g. "$57.78-$67.78/hr"
+  postedAt       DateTime?
+  flags          String    @default("[]") // JSON array, see src/lib/feed/flags.ts
+  status         String    @default("new") // new | dismissed | tailored
+  jobId          Int?      @unique
+  job            Job?      @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  firstSeenAt    DateTime  @default(now())
+  lastSeenAt     DateTime  @default(now())
+
+  @@unique([site, externalId])
+  @@index([status, postedAt])
+}
+
+// One row per site per fetch run, so the Feed page can show when each site
+// last worked and surface a site that started failing.
+model FeedRun {
+  id         Int       @id @default(autoincrement())
+  site       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  listed     Int       @default(0)
+  inserted   Int       @default(0)
+  error      String?
+
+  @@index([site, startedAt])
 }
