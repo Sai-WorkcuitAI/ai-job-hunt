@@ -16,7 +16,8 @@
     "companies:import": "tsx scripts/import-companies.ts",
     "jobs:fetch": "tsx scripts/fetch-jobs.ts",
     "jobs:score": "tsx scripts/score-jobs.ts",
-    "jobs:tailor": "tsx scripts/tailor-jobs.ts"
+    "jobs:tailor": "tsx scripts/tailor-jobs.ts",
+    "feed:fetch": "tsx scripts/fetch-feed.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
