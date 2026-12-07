@@ -8,10 +8,12 @@ import { createThread } from "@/lib/threads/create";
 
 export const maxDuration = 30;
 
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) return NextResponse.json({ error: "Bad id" }, { status: 400 });
 
+  // Optional profile chosen on the posting page; otherwise Tailor auto-picks.
+  const body = (await req.json().catch(() => ({}))) as { resumeProfileId?: number | null };
   const fj = await prisma.feedJob.findUnique({ where: { id } });
   if (!fj) return NextResponse.json({ error: "Posting not found" }, { status: 404 });
   if (fj.jobId) return NextResponse.json({ ok: true, jobId: fj.jobId, logName: null, existing: true });
@@ -39,6 +41,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     company: fj.company || "Unknown",
     url: fj.url,
     location: fj.location,
+    resumeProfileId: body.resumeProfileId ?? undefined,
   });
   if (!r.ok) {
     await prisma.feedJob.update({ where: { id }, data: { status: fj.status } });

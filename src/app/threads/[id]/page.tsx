@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ThreadView } from "@/components/threads/ThreadView";
 import { THREAD_STATUSES } from "@/lib/thread-status";
+import { tailoredScore } from "@/lib/match-score-server";
 
 type SP = Promise<{ [k: string]: string | string[] | undefined }>;
 
@@ -49,6 +50,15 @@ export default async function ThreadPage({
     new Set<string>([...THREAD_STATUSES, ...used.map((u) => u.status), currentStatus]),
   );
 
+  const matchScore = job.tailoring?.pdfPath
+    ? await tailoredScore({
+        title: job.title,
+        jdText: job.jdText,
+        texPath: job.tailoring.texPath,
+        resumeProfileId: job.tailoring.resumeProfileId,
+      }).catch(() => null)
+    : null;
+
   return (
     <ThreadView
       jobId={job.id}
@@ -73,6 +83,7 @@ export default async function ThreadPage({
       resumeProfiles={resumeProfiles}
       selectedProfileId={job.resumeProfileId ?? defaultProfileId}
       builtFromProfileName={job.tailoring?.resumeProfile?.name ?? null}
+      matchScore={matchScore}
     />
   );
 }

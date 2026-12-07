@@ -4,7 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 // Tailor / Dismiss buttons for one feed posting.
-export function FeedActions(props: { id: number; status: string; jobId: number | null; compact?: boolean }) {
+export function FeedActions(props: {
+  id: number;
+  status: string;
+  jobId: number | null;
+  compact?: boolean;
+  // Profile to tailor from; omitted = let Tailor auto-pick.
+  resumeProfileId?: number | null;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<"tailor" | "dismiss" | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -13,7 +20,11 @@ export function FeedActions(props: { id: number; status: string; jobId: number |
   async function tailor() {
     setBusy("tailor");
     setErr(null);
-    const res = await fetch(`/api/feed/${props.id}/tailor`, { method: "POST" });
+    const res = await fetch(`/api/feed/${props.id}/tailor`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resumeProfileId: props.resumeProfileId ?? null }),
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setBusy(null);

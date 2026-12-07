@@ -13,6 +13,8 @@ import { FeedActions } from "@/components/feed/FeedActions";
 import { FeedFetchButton } from "@/components/feed/FeedFetchButton";
 import { FeedSearch } from "@/components/feed/FeedSearch";
 import { FlagBadges } from "@/components/feed/FlagBadges";
+import { ScorePill } from "@/components/MatchScore";
+import { loadProfileTexts, scoreProfiles } from "@/lib/match-score-server";
 
 export const dynamic = "force-dynamic";
 
@@ -83,8 +85,20 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
       status: true,
       jobId: true,
       url: true,
+      jdText: true,
     },
   });
+
+  // Best-matching resume profile per posting (keyword match, no AI).
+  const profileTexts = rows.length ? await loadProfileTexts() : [];
+  const bestMatch = new Map(
+    rows.map((r) => {
+      const best = scoreProfiles(profileTexts, r.title, r.jdText)
+        .filter((s) => s.match)
+        .sort((a, b) => b.match!.score - a.match!.score)[0];
+      return [r.id, best ? { name: best.name, score: best.match!.score } : null] as const;
+    }),
+  );
 
   const newBySite = Object.fromEntries(perSite.map((p) => [p.site, p._count._all])) as Record<string, number>;
   const lastRun: Record<string, (typeof runs)[number]> = {};
@@ -191,12 +205,20 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
             <li key={r.id} className="rounded-xl border border-zinc-200 bg-white p-4">
               <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                 <div className="flex-1 min-w-0">
-                  <Link
-                    href={`/feed/${r.id}`}
-                    className="font-medium text-zinc-900 hover:text-accent hover:underline"
-                  >
-                    {r.title}
-                  </Link>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      href={`/feed/${r.id}`}
+                      className="font-medium text-zinc-900 hover:text-accent hover:underline"
+                    >
+                      {r.title}
+                    </Link>
+                    {bestMatch.get(r.id) && (
+                      <span className="inline-flex items-center gap-1 text-xs text-zinc-500" title="Best keyword match among your resume profiles">
+                        <ScorePill score={bestMatch.get(r.id)!.score} />
+                        {bestMatch.get(r.id)!.name}
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-0.5 text-sm text-zinc-600">
                     {[r.company, r.location, r.payText].filter(Boolean).join(" · ")}
                   </div>

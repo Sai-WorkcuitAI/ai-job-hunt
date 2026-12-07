@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { statusPillClasses, sanitizeStatus, MAX_STATUS_LEN } from "@/lib/thread-status";
 import { renderMarkdown } from "@/lib/markdown";
+import type { MatchScore } from "@/lib/match-score";
+import { TailoredScore } from "@/components/MatchScore";
 
 type Msg = { id: number; role: "user" | "assistant"; content: string; createdAt: string };
 
@@ -28,6 +30,8 @@ type Props = {
   resumeProfiles: { id: number; name: string; isDefault: boolean }[];
   selectedProfileId: number | null;
   builtFromProfileName: string | null;
+  // Keyword match of the generated resume vs the JD, and of the profile it was built from.
+  matchScore: { resume: MatchScore | null; profile: MatchScore | null } | null;
 };
 
 type Tab = "resume" | "chat" | "jd";
@@ -273,6 +277,13 @@ export function ThreadView(props: Props) {
         </div>
       ) : props.hasPdf ? (
         <>
+          {props.matchScore && (
+            <TailoredScore
+              resume={props.matchScore.resume}
+              profile={props.matchScore.profile}
+              profileName={props.builtFromProfileName}
+            />
+          )}
           <iframe
             key={pdfVersion}
             src={pdfSrc}
@@ -300,9 +311,7 @@ export function ThreadView(props: Props) {
               {props.rationaleMd && (
                 <details className="group">
                   <summary className="text-xs font-semibold text-zinc-500 uppercase tracking-wide cursor-pointer">
-                    What the AI changed{" "}
-                    {props.keywordCoverage !== null &&
-                      `· ${(props.keywordCoverage * 100).toFixed(0)}% keyword coverage`}
+                    What the AI changed
                   </summary>
                   <div
                     className="text-sm text-zinc-700 leading-relaxed mt-2"
